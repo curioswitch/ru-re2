@@ -1,0 +1,112 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("@rules_rust//rust:defs.bzl", "rust_library", "rust_static_library")
+
+# ru-re2 for Bazel (DESIGN.md section 8.5).
+
+rust_library(
+    name = "ru_re2_rust",
+    srcs = glob(["src/**/*.rs"]),
+    crate_features = ["default", "std", "__ru_re2_internal_ffi__"],
+    crate_name = "ru_re2",
+    edition = "2024",
+    deps = [
+        "@ru_re2_crates//:once_cell",
+        "@ru_re2_crates//:regex",
+        "@ru_re2_crates//:regex-automata",
+        "@ru_re2_crates//:regex-syntax",
+    ],
+)
+
+# The Rust part of the C++ binding, built as a static library and as an rlib.
+rust_static_library(
+    name = "cpp_static",
+    srcs = glob(["crates/ru-re2-cpp/src/*.rs"]),
+    crate_name = "ru_re2_cpp",
+    edition = "2024",
+    deps = [":ru_re2_rust"],
+)
+
+rust_library(
+    name = "cpp_rlib",
+    srcs = glob(["crates/ru-re2-cpp/src/*.rs"]),
+    crate_name = "ru_re2_cpp",
+    edition = "2024",
+    deps = [":ru_re2_rust"],
+)
+
+# Selects how the C ABI is linked. By default it is a static library that
+# bundles Rust's std. To change that, set this flag to a rust_static_library
+# that supplies the allocator shim for every Rust library in the binary. For
+# Envoy that is
+# --@ru-re2//:rust_runtime=//source/extensions/dynamic_modules/sdk/rust:rust_runtime.
+# The C ABI is then an rlib and takes the shim from that runtime.
+label_flag(
+    name = "rust_runtime",
+    build_setting_default = ":cpp_static",
+)
+
+# True when the C ABI is a static library. Consumers use it in selects.
+config_setting(
+    name = "static",
+    flag_values = {":rust_runtime": ":cpp_static"},
+    visibility = ["//visibility:public"],
+)
+
+# Public C++ headers and the Rust link dependencies shared by both wrappers.
+# cpp/capi.h is a private source of each wrapper.
+cc_library(
+    name = "cpp_internal",
+    hdrs = [
+        "crates/ru-re2-cpp/include/ru_re2/arg.inc",
+        "crates/ru-re2-cpp/include/ru_re2/re2.h",
+        "crates/ru-re2-cpp/include/ru_re2/re2.inc",
+    ],
+    includes = ["crates/ru-re2-cpp/include"],
+    # The runtime must come after the rlib. GNU ld reads archives in order, and
+    # it has to see the allocator shim after ru-re2's rlibs, which need it.
+    deps = select({
+        ":static": [],
+        "//conditions:default": [":cpp_rlib"],
+    }) + [":rust_runtime"],
+)
+
+CPP = glob(["crates/ru-re2-cpp/cpp/*.cc", "crates/ru-re2-cpp/cpp/*.h"])
+
+# ru_re2/re2.h: RE2's API in namespace ru_re2, without abseil.
+cc_library(
+    name = "ru_re2",
+    srcs = CPP,
+    visibility = ["//visibility:public"],
+    deps = [":cpp_internal"],
+)
+
+# re2/re2.h, re2/set.h and re2/stringpiece.h: RE2's API in namespace
+# re2::ru_re2_v0, with RE2's abseil dependencies (section 8.4). The module
+# re2 in crates/ru-re2-cpp/compat/bazel aliases this target.
+cc_library(
+    name = "re2_compat",
+    srcs = CPP,
+    hdrs = glob(["crates/ru-re2-cpp/compat/re2/*.h"]),
+    includes = ["crates/ru-re2-cpp/compat"],
+    local_defines = ["RU_RE2_COMPAT"],
+    visibility = ["//visibility:public"],
+    # The same dependencies as RE2's BUILD.bazel, so that consumers of @re2
+    # get what they expect.
+    deps = [
+        ":cpp_internal",
+        "@abseil-cpp//absl/base",
+        "@abseil-cpp//absl/base:core_headers",
+        "@abseil-cpp//absl/container:fixed_array",
+        "@abseil-cpp//absl/container:flat_hash_map",
+        "@abseil-cpp//absl/container:flat_hash_set",
+        "@abseil-cpp//absl/container:inlined_vector",
+        "@abseil-cpp//absl/hash",
+        "@abseil-cpp//absl/log:absl_check",
+        "@abseil-cpp//absl/log:absl_log",
+        "@abseil-cpp//absl/strings",
+        "@abseil-cpp//absl/strings:str_format",
+        "@abseil-cpp//absl/synchronization",
+        "@abseil-cpp//absl/types:optional",
+        "@abseil-cpp//absl/types:span",
+    ],
+)

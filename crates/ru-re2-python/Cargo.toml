@@ -1,0 +1,25 @@
+[package]
+name = "ru-re2-python"
+version = "0.1.0"
+edition.workspace = true
+# Published as wheels, so this can be newer than the workspace's version.
+rust-version = "1.91"
+description = "Python bindings for ru-re2 with the google-re2 API"
+repository.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+name = "ru_re2_python"
+# There are no Rust tests. The tests are Python tests in tests/.
+test = false
+
+[dependencies]
+lru = { version = "0.18.5", default-features = false }
+pyo3 = { workspace = true, features = ["experimental-inspect"] }
+ru-re2 = { workspace = true, features = ["__ru_re2_internal_ffi__"] }
+
+[lints]
+workspace = true

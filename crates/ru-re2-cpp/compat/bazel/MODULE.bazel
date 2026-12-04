@@ -1,0 +1,9 @@
+# The module re2, implemented on ru-re2 (DESIGN.md section 8.4). If the root
+# module overrides re2 with this module, every module that uses @re2//:re2
+# gets ru-re2's re2/re2.h, in namespace re2::ru_re2_v0. Overrides work only in
+# the root module, so the root module must override ru-re2 as well
+# (README.md).
+
+module(name = "re2")
+
+bazel_dep(name = "ru-re2", version = "0.1.0")

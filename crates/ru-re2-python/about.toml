@@ -1,0 +1,30 @@
+accepted = [
+  "MIT",
+  "Apache-2.0",
+  "Apache-2.0 WITH LLVM-exception",
+  "Unicode-3.0",
+  "Unicode-DFS-2016",
+  "Zlib",
+]
+
+# Scan each crate's own license files without descending into other workspace crates.
+max-depth = 1
+ignore-dev-dependencies = true
+
+# The extension's own license and RE2 attribution are bundled separately.
+[private]
+ignore = true
+
+# regex-syntax's license field leaves out the Unicode tables it embeds.
+[regex-syntax.clarify]
+license = "MIT AND Unicode-DFS-2016"
+
+[[regex-syntax.clarify.files]]
+path = "LICENSE-MIT"
+checksum = "6485b8ed310d3f0340bf1ad1f47645069ce4069dcc6bb46c7d5c6faf41de1fdb"
+license = "MIT"
+
+[[regex-syntax.clarify.files]]
+path = "src/unicode_tables/LICENSE-UNICODE"
+checksum = "74db5baf44a41b1000312c673544b3374e4198af5605c7f9080a402cec42cfa3"
+license = "Unicode-DFS-2016"

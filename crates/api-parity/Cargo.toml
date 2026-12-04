@@ -1,0 +1,19 @@
+[package]
+name = "api-parity"
+version = "0.0.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Consumer tests for ru-re2 and regex 1.13"
+publish = false
+
+[features]
+# Also test builder methods specific to the upstream `regex` crate.
+upstream = ["dep:upstream-regex"]
+
+[dependencies]
+regex = { package = "ru-re2", path = "../.." }
+upstream-regex = { package = "regex", version = "~1.13.1", optional = true }
+
+[lints]
+workspace = true

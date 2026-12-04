@@ -1,0 +1,104 @@
+name: Swap
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "src/**"
+      - "crates/ru-re2-cpp/**"
+      - "Cargo.lock"
+      - "*.bazel*"
+      - "*.bzl"
+      - "scripts/swap.sh"
+      - ".github/workflows/swap.yaml"
+  workflow_dispatch: {}
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+permissions:
+  contents: read
+# Swaps RE2 for ru-re2 in Envoy and cel-cpp using scripts/swap.sh and runs their.
+# You can run the script locally too.
+jobs:
+  envoy:
+    name: Envoy (${{ matrix.name }})
+    runs-on: ${{ matrix.runner || 'ubuntu-24.04' }}
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: regex_test
+            args: test //test/common/common:regex_test
+          - name: regex_test msan
+            args: test --config=msan //test/common/common:regex_test
+          # hickory is one of envoy-static's default extensions. ru-re2 is built
+          # as an rlib over Envoy's Rust runtime, like the binary's other Rust
+          # code.
+          - name: envoy-static rlib
+            args: >-
+              test //source/exe:envoy-static
+              //test/extensions/network/dns_resolver/hickory:hickory_dns_impl_test
+              --@ru-re2//:rust_runtime=//source/extensions/dynamic_modules/sdk/rust:rust_runtime
+          # This is the macOS run that developers also do locally.
+          # On macOS 27, dyld rejects proc macros that rules_rust
+          # links with an exec minimum of 13.3 or later ("mis-aligned LINKEDIT
+          # string pool").
+          - name: hickory rlib macOS
+            runner: macos-15
+            args: >-
+              test --macos_minimum_os=14.0 --host_macos_minimum_os=10.13
+              //test/extensions/network/dns_resolver/hickory:hickory_dns_impl_test
+              //test/common/common:regex_test
+              --@ru-re2//:rust_runtime=//source/extensions/dynamic_modules/sdk/rust:rust_runtime
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: ru-re2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: envoyproxy/envoy
+          ref: 918e27c5f77692d495c19b34248c4b698171dcef
+          path: envoy
+      # Mostly to cache the upstream builds.
+      - uses: bazel-contrib/setup-bazel@f34d6a05eae3c24acab7fa54587492daeaeffdab # 0.19.2
+        with:
+          module-root: envoy
+          disk-cache: ${{ matrix.name }}
+      # Upstream RE2 hides missing-field warnings in every includer, and Envoy
+      # has several. Keep those diagnostics visible without failing the build.
+      # --keep_going reports every compile error, not just the first.
+      - run: >-
+          ru-re2/scripts/swap.sh envoy ${{ matrix.args }} --keep_going --test_output=errors
+          '--per_file_copt=^source/.*\.cc$@-Wno-error=missing-field-initializers'
+
+  cel-cpp:
+    name: cel-cpp
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: ru-re2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: google/cel-cpp
+          ref: 04ffade164c494fd64ff16d9cac7496d14cbc08c
+          path: cel-cpp
+      - uses: bazel-contrib/setup-bazel@f34d6a05eae3c24acab7fa54587492daeaeffdab # 0.19.2
+        with:
+          module-root: cel-cpp
+          disk-cache: cel-cpp
+      # Runs every test under these packages that depends on re2. The local run
+      # picks them the same way, with cquery so that selects resolve for the
+      # platform. The tests that upstream's CI skips by tag are excluded: the
+      # benchmarks overflow an 8 MB stack with real RE2 too.
+      - shell: bash
+        run: |
+          set -euo pipefail
+          tests="$(ru-re2/scripts/swap.sh cel-cpp cquery "${TESTS}" | cut -d' ' -f1)"
+          [[ -n "$tests" ]] || { echo "No cel-cpp tests depend on RE2" >&2; exit 1; }
+          mapfile -t targets <<< "$tests"
+          ru-re2/scripts/swap.sh cel-cpp test --test_tag_filters=-benchmark,-notap "${targets[@]}"
+        env:
+          TESTS: >-
+            kind(test, rdeps(//runtime/... + //extensions/... + //validator/... + //eval/...,
+            @com_googlesource_code_re2//:re2))

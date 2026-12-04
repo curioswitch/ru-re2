@@ -1,0 +1,369 @@
+fn bytes::CaptureLocations::get
+fn bytes::CaptureLocations::len
+fn bytes::CaptureLocations::pos
+fn bytes::Captures::expand
+fn bytes::Captures::extract
+fn bytes::Captures::get
+fn bytes::Captures::get_match
+fn bytes::Captures::iter
+fn bytes::Captures::len
+fn bytes::Captures::name
+fn bytes::Match::as_bytes
+fn bytes::Match::end
+fn bytes::Match::is_empty
+fn bytes::Match::len
+fn bytes::Match::range
+fn bytes::Match::start
+fn bytes::Regex::as_str
+fn bytes::Regex::capture_locations
+fn bytes::Regex::capture_names
+fn bytes::Regex::captures
+fn bytes::Regex::captures_at
+fn bytes::Regex::captures_iter
+fn bytes::Regex::captures_len
+fn bytes::Regex::captures_read
+fn bytes::Regex::captures_read_at
+fn bytes::Regex::find
+fn bytes::Regex::find_at
+fn bytes::Regex::find_iter
+fn bytes::Regex::is_match
+fn bytes::Regex::is_match_at
+fn bytes::Regex::locations
+fn bytes::Regex::new
+fn bytes::Regex::read_captures_at
+fn bytes::Regex::replace
+fn bytes::Regex::replace_all
+fn bytes::Regex::replacen
+fn bytes::Regex::shortest_match
+fn bytes::Regex::shortest_match_at
+fn bytes::Regex::split
+fn bytes::Regex::splitn
+fn bytes::Regex::static_captures_len
+fn bytes::RegexBuilder::build
+fn bytes::RegexBuilder::case_insensitive
+fn bytes::RegexBuilder::crlf
+fn bytes::RegexBuilder::dfa_size_limit
+fn bytes::RegexBuilder::dot_matches_new_line
+fn bytes::RegexBuilder::ignore_whitespace
+fn bytes::RegexBuilder::line_terminator
+fn bytes::RegexBuilder::multi_line
+fn bytes::RegexBuilder::nest_limit
+fn bytes::RegexBuilder::new
+fn bytes::RegexBuilder::octal
+fn bytes::RegexBuilder::size_limit
+fn bytes::RegexBuilder::swap_greed
+fn bytes::RegexBuilder::unicode
+fn bytes::RegexSet::empty
+fn bytes::RegexSet::is_empty
+fn bytes::RegexSet::is_match
+fn bytes::RegexSet::is_match_at
+fn bytes::RegexSet::len
+fn bytes::RegexSet::matches
+fn bytes::RegexSet::matches_at
+fn bytes::RegexSet::matches_read_at
+fn bytes::RegexSet::new
+fn bytes::RegexSet::patterns
+fn bytes::RegexSet::read_matches_at
+fn bytes::RegexSetBuilder::build
+fn bytes::RegexSetBuilder::case_insensitive
+fn bytes::RegexSetBuilder::crlf
+fn bytes::RegexSetBuilder::dfa_size_limit
+fn bytes::RegexSetBuilder::dot_matches_new_line
+fn bytes::RegexSetBuilder::ignore_whitespace
+fn bytes::RegexSetBuilder::line_terminator
+fn bytes::RegexSetBuilder::multi_line
+fn bytes::RegexSetBuilder::nest_limit
+fn bytes::RegexSetBuilder::new
+fn bytes::RegexSetBuilder::octal
+fn bytes::RegexSetBuilder::size_limit
+fn bytes::RegexSetBuilder::swap_greed
+fn bytes::RegexSetBuilder::unicode
+fn bytes::Replacer::by_ref
+fn bytes::Replacer::no_expansion
+fn bytes::Replacer::replace_append
+fn bytes::SetMatches::iter
+fn bytes::SetMatches::len
+fn bytes::SetMatches::matched
+fn bytes::SetMatches::matched_all
+fn bytes::SetMatches::matched_any
+fn common::escape
+fn string::CaptureLocations::get
+fn string::CaptureLocations::len
+fn string::CaptureLocations::pos
+fn string::Captures::expand
+fn string::Captures::extract
+fn string::Captures::get
+fn string::Captures::get_match
+fn string::Captures::iter
+fn string::Captures::len
+fn string::Captures::name
+fn string::Match::as_str
+fn string::Match::end
+fn string::Match::is_empty
+fn string::Match::len
+fn string::Match::range
+fn string::Match::start
+fn string::Regex::as_str
+fn string::Regex::capture_locations
+fn string::Regex::capture_names
+fn string::Regex::captures
+fn string::Regex::captures_at
+fn string::Regex::captures_iter
+fn string::Regex::captures_len
+fn string::Regex::captures_read
+fn string::Regex::captures_read_at
+fn string::Regex::find
+fn string::Regex::find_at
+fn string::Regex::find_iter
+fn string::Regex::is_match
+fn string::Regex::is_match_at
+fn string::Regex::locations
+fn string::Regex::new
+fn string::Regex::read_captures_at
+fn string::Regex::replace
+fn string::Regex::replace_all
+fn string::Regex::replacen
+fn string::Regex::shortest_match
+fn string::Regex::shortest_match_at
+fn string::Regex::split
+fn string::Regex::splitn
+fn string::Regex::static_captures_len
+fn string::RegexBuilder::build
+fn string::RegexBuilder::case_insensitive
+fn string::RegexBuilder::crlf
+fn string::RegexBuilder::dfa_size_limit
+fn string::RegexBuilder::dot_matches_new_line
+fn string::RegexBuilder::ignore_whitespace
+fn string::RegexBuilder::line_terminator
+fn string::RegexBuilder::multi_line
+fn string::RegexBuilder::nest_limit
+fn string::RegexBuilder::new
+fn string::RegexBuilder::octal
+fn string::RegexBuilder::size_limit
+fn string::RegexBuilder::swap_greed
+fn string::RegexBuilder::unicode
+fn string::RegexSet::empty
+fn string::RegexSet::is_empty
+fn string::RegexSet::is_match
+fn string::RegexSet::is_match_at
+fn string::RegexSet::len
+fn string::RegexSet::matches
+fn string::RegexSet::matches_at
+fn string::RegexSet::matches_read_at
+fn string::RegexSet::new
+fn string::RegexSet::patterns
+fn string::RegexSet::read_matches_at
+fn string::RegexSetBuilder::build
+fn string::RegexSetBuilder::case_insensitive
+fn string::RegexSetBuilder::crlf
+fn string::RegexSetBuilder::dfa_size_limit
+fn string::RegexSetBuilder::dot_matches_new_line
+fn string::RegexSetBuilder::ignore_whitespace
+fn string::RegexSetBuilder::line_terminator
+fn string::RegexSetBuilder::multi_line
+fn string::RegexSetBuilder::nest_limit
+fn string::RegexSetBuilder::new
+fn string::RegexSetBuilder::octal
+fn string::RegexSetBuilder::size_limit
+fn string::RegexSetBuilder::swap_greed
+fn string::RegexSetBuilder::unicode
+fn string::Replacer::by_ref
+fn string::Replacer::no_expansion
+fn string::Replacer::replace_append
+fn string::SetMatches::iter
+fn string::SetMatches::len
+fn string::SetMatches::matched
+fn string::SetMatches::matched_all
+fn string::SetMatches::matched_any
+impl bytes Clone for CaptureLocations
+impl bytes Clone for CaptureNames
+impl bytes Clone for Match
+impl bytes Clone for NoExpand
+impl bytes Clone for Regex
+impl bytes Clone for RegexBuilder
+impl bytes Clone for RegexSet
+impl bytes Clone for RegexSetBuilder
+impl bytes Clone for SetMatches
+impl bytes Clone for SetMatchesIter
+impl bytes Clone for SubCaptureMatches
+impl bytes Copy for Match
+impl bytes Debug for CaptureLocations
+impl bytes Debug for CaptureMatches
+impl bytes Debug for CaptureNames
+impl bytes Debug for Captures
+impl bytes Debug for Match
+impl bytes Debug for Matches
+impl bytes Debug for NoExpand
+impl bytes Debug for Regex
+impl bytes Debug for RegexBuilder
+impl bytes Debug for RegexSet
+impl bytes Debug for RegexSetBuilder
+impl bytes Debug for ReplacerRef
+impl bytes Debug for SetMatches
+impl bytes Debug for SetMatchesIntoIter
+impl bytes Debug for SetMatchesIter
+impl bytes Debug for Split
+impl bytes Debug for SplitN
+impl bytes Debug for SubCaptureMatches
+impl bytes Default for RegexSet
+impl bytes Display for Regex
+impl bytes DoubleEndedIterator for SetMatchesIntoIter
+impl bytes DoubleEndedIterator for SetMatchesIter
+impl bytes Eq for Match
+impl bytes ExactSizeIterator for CaptureNames
+impl bytes ExactSizeIterator for SubCaptureMatches
+impl bytes From<Match> for &[u8]
+impl bytes From<Match> for Range<usize>
+impl bytes FromStr for Regex
+impl bytes FusedIterator for CaptureMatches
+impl bytes FusedIterator for CaptureNames
+impl bytes FusedIterator for Matches
+impl bytes FusedIterator for SetMatchesIntoIter
+impl bytes FusedIterator for SetMatchesIter
+impl bytes FusedIterator for Split
+impl bytes FusedIterator for SplitN
+impl bytes FusedIterator for SubCaptureMatches
+impl bytes Index<&str> for Captures
+impl bytes Index<usize> for Captures
+impl bytes IntoIterator for &SetMatches
+impl bytes IntoIterator for SetMatches
+impl bytes Iterator for CaptureMatches
+impl bytes Iterator for CaptureNames
+impl bytes Iterator for Matches
+impl bytes Iterator for SetMatchesIntoIter
+impl bytes Iterator for SetMatchesIter
+impl bytes Iterator for Split
+impl bytes Iterator for SplitN
+impl bytes Iterator for SubCaptureMatches
+impl bytes PartialEq for Match
+impl bytes Replacer for &Cow<[u8]>
+impl bytes Replacer for &Vec<u8>
+impl bytes Replacer for &[u8; N]
+impl bytes Replacer for &[u8]
+impl bytes Replacer for Cow<[u8]>
+impl bytes Replacer for F
+impl bytes Replacer for NoExpand
+impl bytes Replacer for ReplacerRef
+impl bytes Replacer for Vec<u8>
+impl bytes Replacer for [u8; N]
+impl bytes TryFrom<&str> for Regex
+impl bytes TryFrom<String> for Regex
+impl common Clone for Error
+impl common Debug for Error
+impl common Display for Error
+impl common Error for Error
+impl common PartialEq for Error
+impl string Clone for CaptureLocations
+impl string Clone for CaptureNames
+impl string Clone for Match
+impl string Clone for NoExpand
+impl string Clone for Regex
+impl string Clone for RegexBuilder
+impl string Clone for RegexSet
+impl string Clone for RegexSetBuilder
+impl string Clone for SetMatches
+impl string Clone for SetMatchesIter
+impl string Clone for SubCaptureMatches
+impl string Copy for Match
+impl string Debug for CaptureLocations
+impl string Debug for CaptureMatches
+impl string Debug for CaptureNames
+impl string Debug for Captures
+impl string Debug for Match
+impl string Debug for Matches
+impl string Debug for NoExpand
+impl string Debug for Regex
+impl string Debug for RegexBuilder
+impl string Debug for RegexSet
+impl string Debug for RegexSetBuilder
+impl string Debug for ReplacerRef
+impl string Debug for SetMatches
+impl string Debug for SetMatchesIntoIter
+impl string Debug for SetMatchesIter
+impl string Debug for Split
+impl string Debug for SplitN
+impl string Debug for SubCaptureMatches
+impl string Default for RegexSet
+impl string Display for Regex
+impl string DoubleEndedIterator for SetMatchesIntoIter
+impl string DoubleEndedIterator for SetMatchesIter
+impl string Eq for Match
+impl string ExactSizeIterator for CaptureNames
+impl string ExactSizeIterator for SubCaptureMatches
+impl string From<Match> for &str
+impl string From<Match> for Range<usize>
+impl string FromStr for Regex
+impl string FusedIterator for CaptureMatches
+impl string FusedIterator for CaptureNames
+impl string FusedIterator for Matches
+impl string FusedIterator for SetMatchesIntoIter
+impl string FusedIterator for SetMatchesIter
+impl string FusedIterator for Split
+impl string FusedIterator for SplitN
+impl string FusedIterator for SubCaptureMatches
+impl string Index<&str> for Captures
+impl string Index<usize> for Captures
+impl string IntoIterator for &SetMatches
+impl string IntoIterator for SetMatches
+impl string Iterator for CaptureMatches
+impl string Iterator for CaptureNames
+impl string Iterator for Matches
+impl string Iterator for SetMatchesIntoIter
+impl string Iterator for SetMatchesIter
+impl string Iterator for Split
+impl string Iterator for SplitN
+impl string Iterator for SubCaptureMatches
+impl string PartialEq for Match
+impl string Replacer for &Cow<str>
+impl string Replacer for &String
+impl string Replacer for &str
+impl string Replacer for Cow<str>
+impl string Replacer for F
+impl string Replacer for NoExpand
+impl string Replacer for ReplacerRef
+impl string Replacer for String
+impl string TryFrom<&str> for Regex
+impl string TryFrom<String> for Regex
+macro bytes::regex
+macro string::regex
+type bytes::CaptureLocations
+type bytes::CaptureMatches
+type bytes::CaptureNames
+type bytes::Captures
+type bytes::Locations
+type bytes::Match
+type bytes::Matches
+type bytes::NoExpand
+type bytes::Regex
+type bytes::RegexBuilder
+type bytes::RegexSet
+type bytes::RegexSetBuilder
+type bytes::Replacer
+type bytes::ReplacerRef
+type bytes::SetMatches
+type bytes::SetMatchesIntoIter
+type bytes::SetMatchesIter
+type bytes::Split
+type bytes::SplitN
+type bytes::SubCaptureMatches
+type common::Error
+type string::CaptureLocations
+type string::CaptureMatches
+type string::CaptureNames
+type string::Captures
+type string::Locations
+type string::Match
+type string::Matches
+type string::NoExpand
+type string::Regex
+type string::RegexBuilder
+type string::RegexSet
+type string::RegexSetBuilder
+type string::Replacer
+type string::ReplacerRef
+type string::SetMatches
+type string::SetMatchesIntoIter
+type string::SetMatchesIter
+type string::Split
+type string::SplitN
+type string::SubCaptureMatches

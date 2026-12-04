@@ -1,0 +1,16 @@
+# Added to syntax.dict for the search fuzz target: pieces that exercise
+# ranges, anchors and empty matches.
+
+# Empty matches, boundaries and anchors around ranges.
+"^"
+"$"
+"x*"
+"(|a)"
+"(a|)"
+"(a)?"
+"(a*)*"
+"(?:)"
+"\xe2\x82\xac"
+"\xff"
+"\x80"
+"\xed\xa0\x80"

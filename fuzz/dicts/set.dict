@@ -1,0 +1,9 @@
+# Added to syntax.dict for the set fuzz target: pieces that separate patterns
+# and anchor them.
+
+# Set structure: a field length of 1 to 3 bytes, and anchors.
+"\x01\x00"
+"\x02\x00"
+"\x03\x00"
+"^"
+"$"

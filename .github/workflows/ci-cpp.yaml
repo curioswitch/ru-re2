@@ -1,0 +1,124 @@
+name: CI C++
+on:
+  push:
+    branches:
+      - main
+    paths: &paths
+      - "src/**"
+      - "crates/ru-re2-cpp/**"
+      - "crates/re2-oracle/**"
+      - "Cargo.*"
+      - "Makefile.toml"
+      - "CMakeLists.txt"
+      - "*.bazel*"
+      - "*.bzl"
+      - ".github/workflows/ci-cpp.yaml"
+  pull_request:
+    paths: *paths
+  workflow_dispatch: {} # support manual runs
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  # Builds the C++ library with CMake and runs `cargo make test-cpp`: RE2's C++ tests
+  # against the compat library and the install test. It uses GNU ld on
+  # Linux, ld64 on macOS and MSVC on Windows. The job builds the abseil release
+  # that the oracle pins, because the one in Ubuntu is too old to have absl/log.
+  cmake:
+    name: CMake (${{ matrix.runner }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner:
+          - ubuntu-24.04
+          - macos-15
+          - windows-2025
+    env:
+      ABSEIL_VERSION: "20260526.0"
+      ABSEIL_SHA256: 6e1aee535473414164bf83e4ebc40240dec71a4701f8a642d906e95bea1aea0c
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Setup rust
+        run: rustup update
+      - uses: Swatinem/rust-cache@c19371144df3bb44fab255c43d04cbc2ab54d1c4 # v2.9.1
+        with:
+          workspaces: . -> target/cmake/cargo
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
+        with:
+          tool: cargo-make
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: abseil
+        with:
+          path: ${{ runner.temp }}/absl
+          key: abseil-${{ env.ABSEIL_VERSION }}-${{ matrix.runner }}
+      - name: Build abseil
+        if: steps.abseil.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          release="abseil-cpp-${ABSEIL_VERSION}"
+          curl -fsSL -o absl.tar.gz "https://github.com/abseil/abseil-cpp/releases/download/${ABSEIL_VERSION}/${release}.tar.gz"
+          test "$(cmake -E sha256sum absl.tar.gz | cut -d' ' -f1)" = "${ABSEIL_SHA256}"
+          tar xzf absl.tar.gz
+          cmake -S "${release}" -B absl-build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_STANDARD=17 \
+            -DABSL_PROPAGATE_CXX_STD=ON -DABSL_BUILD_TESTING=OFF -DCMAKE_INSTALL_PREFIX="${RUNNER_TEMP}/absl"
+          cmake --build absl-build --config Release --parallel
+          cmake --install absl-build --config Release
+      - run: cargo make test-cpp
+        env:
+          CMAKE_PREFIX_PATH: ${{ runner.temp }}/absl
+
+  # Runs `cargo make bazel` with the Bazel version in .bazelversion. It checks
+  # the module graph after the swap, then runs the upstream suite and the link
+  # test. The linkers are GNU ld and lld on Linux, and ld64 and lld on macOS.
+  # Each run links the C ABI as a static library and as an rlib. The runners
+  # provide Bazelisk as `bazel`.
+  bazel:
+    name: Bazel (${{ matrix.runner }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner:
+          - ubuntu-24.04
+          - macos-15
+    steps: &bazel-steps
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
+        with:
+          tool: cargo-make
+      - name: Install lld
+        if: runner.os == 'Linux'
+        run: sudo apt-get install -y lld
+      - name: Install lld
+        if: runner.os == 'macOS'
+        run: |
+          brew install lld
+          echo "RU_RE2_LLD=$(brew --prefix lld)/bin/ld64.lld" >> "${GITHUB_ENV}"
+      - run: cargo make bazel
+
+  # Runs the same task with Bazel 8, and on Windows, where it runs only the
+  # upstream suite. The cmake job already runs that suite with MSVC on pull
+  # requests.
+  bazel-extra:
+    if: github.event_name != 'pull_request'
+    name: Bazel ${{ matrix.bazel }} (${{ matrix.runner }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            bazel: 8.7.0
+          - runner: macos-15
+            bazel: 8.7.0
+          - runner: windows-2025
+            bazel: 8.7.0
+          - runner: windows-2025
+            bazel: 9.3.3
+    env:
+      USE_BAZEL_VERSION: ${{ matrix.bazel }}
+    steps: *bazel-steps

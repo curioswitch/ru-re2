@@ -1,0 +1,270 @@
+[project]
+name = "ru-re2"
+version = "0.1.0"
+description = "RE2 patterns in Python with the google-re2 API and Rust regex engine"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE", "NOTICE.txt", "THIRD_PARTY_LICENSES.txt"]
+keywords = ["re2", "regex"]
+classifiers = [
+  "Intended Audience :: Developers",
+  "Operating System :: MacOS :: MacOS X",
+  "Operating System :: Microsoft :: Windows",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Programming Language :: Python :: 3.15",
+  "Programming Language :: Python :: Free Threading",
+  "Programming Language :: Python :: Implementation :: CPython",
+  "Programming Language :: Rust",
+  "Topic :: Software Development :: Libraries :: Python Modules",
+  "Topic :: Text Processing",
+  "Typing :: Typed",
+]
+dynamic = ["readme"]
+
+[project.urls]
+Documentation = "https://github.com/curioswitch/ru-re2/blob/main/crates/ru-re2-python/README.md"
+Homepage = "https://github.com/curioswitch/ru-re2"
+Issues = "https://github.com/curioswitch/ru-re2/issues"
+Source = "https://github.com/curioswitch/ru-re2"
+
+[dependency-groups]
+dev = [
+  "maturin==1.16.0",
+  "mypy==2.5.0",
+  "poethepoet==0.49.0",
+  "pyright==1.1.414",
+  "ruff==0.17.8",
+  "tombi==1.12.1",
+  "ty==1.5.0",
+  { include-group = "test" },
+]
+bench = ["google-re2==1.1.20261208"]
+test = ["absl-py==2.5.1", "pytest==9.2.0"]
+
+[build-system]
+requires = ["maturin>=1.12,<2.0"]
+build-backend = "maturin"
+
+[tool.maturin]
+exclude = ["**/__pycache__/**"]
+features = ["pyo3/extension-module"]
+module-name = "ru_re2._ru_re2"
+python-source = "."
+strip = true
+
+[tool.mypy]
+ignore_missing_imports = true
+python_version = "3.11"
+
+## Poe
+[tool.poe]
+# uv run has already selected and synchronized the project environment.
+executor.type = "simple"
+
+[tool.poe.tasks.all]
+help = "Run tests and lint checks"
+sequence = ["test", "lint"]
+
+[tool.poe.tasks.test]
+help = "Run the Python tests and RE2's upstream suite"
+deps = ["test-sources"]
+cmd = "pytest"
+
+[tool.poe.tasks.test-sources]
+help = "Fetch the pinned RE2 test sources"
+cmd = "cargo build --locked -p re2-oracle --features sources"
+
+[tool.poe.tasks.bench]
+help = "Benchmark ru-re2 against google-re2 and re"
+cmd = "uv run --locked --group bench --no-build-package google-re2 python bench/bench.py"
+
+[tool.poe.tasks.generate-stub]
+help = "Generate the public type stub from PyO3 introspection"
+sequence = ["inspect-ext", "finish-stub", "fix-stub", "format-stub"]
+
+[tool.poe.tasks.inspect-ext]
+cmd = "maturin generate-stubs --locked --profile release --out ."
+env.RUSTFLAGS = "-C strip=none"
+
+[tool.poe.tasks.finish-stub]
+cmd = "cargo run --locked --example finish_stub"
+
+[tool.poe.tasks.fix-stub]
+cmd = "ruff check --fix --unsafe-fixes ru_re2/_ru_re2.pyi"
+
+[tool.poe.tasks.format-stub]
+cmd = "ruff format ru_re2/_ru_re2.pyi"
+
+[tool.poe.tasks.format]
+help = "Format Python, Rust and TOML files"
+sequence = ["format-python", "format-ext", "format-toml"]
+
+[tool.poe.tasks.format-python]
+sequence = ["format-ruff-check", "format-ruff-format"]
+
+[tool.poe.tasks.format-ruff-check]
+cmd = "ruff check --fix --exit-zero . ../../scripts/check_wheels.py"
+
+[tool.poe.tasks.format-ruff-format]
+cmd = "ruff format . ../../scripts/check_wheels.py"
+
+[tool.poe.tasks.format-ext]
+cmd = "cargo fmt -p ru-re2-python"
+
+[tool.poe.tasks.format-toml]
+cmd = "tombi format Cargo.toml pyproject.toml about.toml"
+
+[tool.poe.tasks.lint]
+help = "Check Python, Rust and TOML files"
+sequence = [
+  "lint-ruff-check",
+  "lint-types",
+  "lint-ruff-format",
+  "lint-ext",
+  "lint-toml-format",
+  "lint-toml-lint",
+]
+
+[tool.poe.tasks.lint-ruff-check]
+cmd = "ruff check . ../../scripts/check_wheels.py"
+
+[tool.poe.tasks.lint-types]
+help = "Check the public API, typing examples and wheel checker"
+sequence = ["lint-types-pyright", "lint-types-ty", "lint-types-mypy"]
+
+[tool.poe.tasks.lint-types-pyright]
+cmd = "pyright"
+
+[tool.poe.tasks.lint-types-ty]
+cmd = "ty check ru_re2 tests/test_typing.py ../../scripts/check_wheels.py"
+
+[tool.poe.tasks.lint-types-mypy]
+cmd = "mypy ru_re2 tests/test_typing.py ../../scripts/check_wheels.py"
+
+[tool.poe.tasks.lint-ruff-format]
+cmd = "ruff format --diff . ../../scripts/check_wheels.py"
+
+[tool.poe.tasks.lint-ext]
+sequence = ["lint-clippy", "lint-rustfmt"]
+
+[tool.poe.tasks.lint-clippy]
+cmd = "cargo clippy --locked -p ru-re2-python --lib --example finish_stub -- -D warnings"
+
+[tool.poe.tasks.lint-rustfmt]
+cmd = "cargo fmt -p ru-re2-python --check"
+
+[tool.poe.tasks.lint-toml-format]
+cmd = "tombi format --check Cargo.toml pyproject.toml about.toml"
+
+[tool.poe.tasks.lint-toml-lint]
+cmd = "tombi lint Cargo.toml pyproject.toml about.toml"
+
+# The runtime tests intentionally pass invalid arguments. Check valid callers separately.
+[tool.pyright]
+include = ["ru_re2", "tests/test_typing.py", "../../scripts/check_wheels.py"]
+pythonVersion = "3.11"
+reportMissingModuleSource = false
+
+[tool.pytest]
+addopts = ["--doctest-modules"]
+filterwarnings = ["error"]
+strict_xfail = true
+testpaths = ["tests"]
+
+## Ruff
+[tool.ruff]
+target-version = "py311"
+
+[tool.ruff.format]
+skip-magic-trailing-comma = true
+docstring-code-format = true
+
+[tool.ruff.lint]
+typing-extensions = true
+select = ["ALL"]
+ignore = [
+  # Rules recommended to ignore when using ruff formatting
+  # https://docs.astral.sh/ruff/formatter/#conflicting-lint-rules
+  "W191",
+  "E111",
+  "E114",
+  "E117",
+  "E501",
+  "D206",
+  "D300",
+  "Q",
+  "COM812",
+  "COM819",
+
+  "CPY001",  # This repository has no standard copyright header.
+  "TRY003",  # Avoid specifying long messages outside the exception class
+  "SLF001",  # Private member accessed
+  "ANN401",  # Dynamically typed expressions (typing.Any) are disallowed
+  "PLR2004",  # Magic value used in comparison - not helpful to name obvious constants
+  # Complexity rules: humans reviewing code can judge whether complexity is justified.
+  "C901",  # McCabe complexity
+  "PLR0911",  # Too many return statements
+  "PLR0912",  # Too many branches
+  "PLR0913",  # Too many arguments in function definition
+  "PLR0914",  # Too many local variables
+  "PLR0915",  # Too many statements
+  "PLR0916",  # Too many boolean expressions
+  "PLR0917",  # Too many positional arguments
+  "PLR1702",  # Too many nested blocks
+
+  # TODO rules
+  "TD",
+  "FIX002",  # Line contains TODO, consider resolving the issue
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Generated from Rust doc comments and google-re2 names.
+"ru_re2/_ru_re2.pyi" = ["A001", "N802", "PYI021"]
+"tests/**/*.py" = [
+  "ANN",
+  "D1",
+  "INP001",
+  "FBT001",
+  "FBT002",
+  "FBT003",
+  "S101",
+  "S301",  # Round trips of objects created by the tests.
+  "S311",  # Deterministic shuffles.
+  "SLOT000",  # Tests use str subclasses with instance attributes.
+  "RUF001",  # Deliberate Unicode test cases.
+]
+"bench/**/*.py" = ["ANN", "INP001", "S311", "T201"]
+
+[tool.ruff.lint.isort]
+required-imports = ["from __future__ import annotations"]
+combine-as-imports = true
+known-first-party = ["ru_re2", "tests"]
+split-on-trailing-comma = false
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ty.environment]
+python-version = "3.11"
+
+[tool.uv]
+cache-keys = [
+  { file = "pyproject.toml" },
+  { file = "Cargo.toml" },
+  { file = "../../Cargo.toml" },
+  { file = "../../Cargo.lock" },
+  { file = "../../src/**/*.rs" },
+  { file = "src/**/*.rs" },
+  { file = "ru_re2/*.py" },
+  { file = "ru_re2/*.pyi" },
+  { file = "ru_re2/py.typed" },
+  { env = "MATURIN_PEP517_ARGS" },
+  { env = "CARGO_PROFILE_RELEASE_DEBUG_ASSERTIONS" },
+  { env = "CARGO_PROFILE_RELEASE_OVERFLOW_CHECKS" },
+]

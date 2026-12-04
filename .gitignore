@@ -1,0 +1,15 @@
+.envrc
+/target
+/dist
+/crates/re2-oracle/third_party/
+
+__pycache__/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.venv/
+/crates/ru-re2-python/ru_re2/*.so
+/crates/ru-re2-python/ru_re2/*.pyd
+/crates/ru-re2-python/THIRD_PARTY_LICENSES.txt
+/bazel-*
+MODULE.bazel.lock

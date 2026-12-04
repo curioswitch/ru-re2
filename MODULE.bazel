@@ -1,0 +1,19 @@
+# ru-re2 for Bazel (DESIGN.md section 8.5). It provides two C++ targets on top
+# of the C ABI in crates/ru-re2-cpp:
+# - //:ru_re2 (ru_re2/re2.h, namespace ru_re2)
+# - //:re2_compat (re2/re2.h, namespace re2::ru_re2_v0)
+# The module re2 in crates/ru-re2-cpp/compat/bazel swaps RE2 for re2_compat
+# (section 8.4). The tests are the module in crates/ru-re2-cpp/tests.
+
+module(name = "ru-re2", version = "0.1.0")
+
+# These are low versions on purpose, so that a consumer's own versions win.
+# rules_rust 0.69.0 is the first release whose default Rust meets the MSRV.
+# The other versions are the ones it resolves to.
+bazel_dep(name = "abseil-cpp", version = "20250814.1")
+bazel_dep(name = "rules_cc", version = "0.2.17")
+bazel_dep(name = "rules_rust", version = "0.69.0")
+
+crates = use_repo_rule("//:crates.bzl", "crates")
+
+crates(name = "ru_re2_crates")

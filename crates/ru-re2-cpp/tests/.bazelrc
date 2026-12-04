@@ -1,0 +1,4 @@
+common --symlink_prefix=/
+common --enable_platform_specific_config
+build:windows --cxxopt=/utf-8
+test --test_output=errors

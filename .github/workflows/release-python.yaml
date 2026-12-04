@@ -1,0 +1,258 @@
+name: Release Python
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/release-python.yaml
+      - scripts/check_wheels.py
+      - crates/ru-re2-python/pyproject.toml
+      - NOTICE.txt
+
+permissions:
+  contents: read
+
+env:
+  # Keep in sync with MATURIN_PEP517_ARGS in ci-python.yaml.
+  # Cargo enables abi3-py311. Maturin builds a version-specific wheel for 3.14t.
+  ABI3_FLAGS: -i 3.11 -i 3.14t
+  ABI3T_FLAGS: -i 3.15t --features pyo3/abi3t-py315
+
+jobs:
+  ext-licenses:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        if: github.ref_type == 'tag'
+        with:
+          version: "0.14.0"
+
+      - name: Check version matches the tag
+        if: github.ref_type == 'tag'
+        run: |
+          version="$(uv version --short --directory crates/ru-re2-python)"
+          if [ "$version" != "${GITHUB_REF_NAME#v}" ]; then
+            echo "::error::ru-re2 is version $version, but the tag is $GITHUB_REF_NAME"
+            exit 1
+          fi
+
+      - name: Install cargo-about
+        uses: taiki-e/install-action@8ec25d6ca4de8cb6c8261af8377a9b9bab4fa112 # v2.91.5
+        with:
+          tool: cargo-about@0.9.3
+
+      - name: Collect third-party licenses
+        run: cargo about generate --locked --fail about.hbs --output-file THIRD_PARTY_LICENSES.txt
+        working-directory: crates/ru-re2-python
+
+      - name: Upload third-party licenses
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: third-party-licenses
+          path: crates/ru-re2-python/THIRD_PARTY_LICENSES.txt
+          if-no-files-found: error
+
+  ext:
+    runs-on: ${{ matrix.runner }}
+    needs:
+      - ext-licenses
+      - ext-sdist
+    strategy:
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            target: x86_64
+            manylinux: "2_28"
+          - runner: ubuntu-24.04
+            target: x86_64
+            manylinux: musllinux_1_2
+          - runner: ubuntu-24.04-arm
+            target: aarch64
+            manylinux: "2_28"
+          - runner: ubuntu-24.04-arm
+            target: aarch64
+            manylinux: musllinux_1_2
+          - runner: windows-2025
+            target: x86_64
+          - runner: windows-11-arm
+            target: aarch64
+          - runner: macos-15
+            target: aarch64
+          - runner: macos-15-intel
+            target: x86_64
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Download third-party licenses
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: third-party-licenses
+          path: crates/ru-re2-python
+
+      # Windows checkouts can contain the symlink targets as plain text.
+      - name: Copy license and notice
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          for file in LICENSE NOTICE.txt; do
+            if [[ ! -L "crates/ru-re2-python/$file" ]]; then
+              cp "$file" "crates/ru-re2-python/$file"
+            fi
+          done
+
+      - name: Build abi3 and cp314t wheels
+        uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
+        with:
+          target: ${{ matrix.target }}
+          args: --release --locked --out ../../dist ${{ env.ABI3_FLAGS }}
+          sccache: true
+          manylinux: ${{ matrix.manylinux }}
+          maturin-version: v1.16.0
+          working-directory: crates/ru-re2-python
+
+      - name: Build abi3t wheel
+        uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
+        with:
+          target: ${{ matrix.target }}
+          args: --release --locked --out ../../dist ${{ env.ABI3T_FLAGS }}
+          sccache: true
+          manylinux: ${{ matrix.manylinux }}
+          maturin-version: v1.16.0
+          working-directory: crates/ru-re2-python
+
+      - name: Check all three wheels were built
+        shell: bash
+        run: |
+          for tag in cp311-abi3 cp314-cp314t cp315-abi3.abi3t; do
+            test -f dist/ru_re2-*-"$tag"-*.whl
+          done
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        if: matrix.manylinux != 'musllinux_1_2'
+        with:
+          version: "0.14.0"
+
+      - name: Download sdist for a source build
+        if: matrix.runner == 'ubuntu-24.04' && matrix.manylinux == '2_28'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: wheels-sdist
+          path: source
+
+      - name: Check the descriptions and typing files of direct and source builds
+        if: matrix.runner == 'ubuntu-24.04' && matrix.manylinux == '2_28'
+        shell: bash
+        run: |
+          uv build --wheel --python 3.11 --out-dir rebuilt source/*.tar.gz
+          unzip -p dist/*-cp311-abi3-*.whl '*/METADATA' | sed '1,/^$/d' > direct.txt
+          unzip -p rebuilt/*.whl '*/METADATA' | sed '1,/^$/d' | diff -u direct.txt -
+          for wheel in dist/*-cp311-abi3-*.whl rebuilt/*.whl; do
+            unzip -p "$wheel" ru_re2/_ru_re2.pyi | cmp - crates/ru-re2-python/ru_re2/_ru_re2.pyi
+            unzip -tq "$wheel" ru_re2/py.typed
+          done
+
+      # Fetch RE2's python/re2_test.py before running the suite in either environment.
+      - run: cargo build --locked -p re2-oracle --features sources
+
+      - name: Test wheels
+        if: matrix.manylinux != 'musllinux_1_2'
+        shell: bash
+        run: uv run scripts/check_wheels.py dist/*.whl
+
+      - name: Test wheels on musl
+        if: matrix.manylinux == 'musllinux_1_2'
+        run: >-
+          docker run --rm -v "$PWD:/io" -w /io -e UV_PYTHON_DOWNLOADS=never
+          "quay.io/pypa/musllinux_1_2_$(uname -m)" bash -c
+          'export PATH="$(printf "%s:" /opt/python/*/bin)$PATH"
+          && /opt/python/cp314-cp314/bin/pip install uv==0.14.0
+          && uv run scripts/check_wheels.py dist/*.whl'
+
+      - name: Upload wheels
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wheels-${{ matrix.runner }}-${{ matrix.target }}${{ matrix.manylinux && format('-{0}', matrix.manylinux) || '' }}
+          path: dist
+
+  ext-sdist:
+    runs-on: ubuntu-24.04
+    needs:
+      - ext-licenses
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Download third-party licenses
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: third-party-licenses
+          path: crates/ru-re2-python
+
+      - name: Build sdist
+        uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
+        with:
+          command: sdist
+          args: --out ../../dist
+          maturin-version: v1.16.0
+          working-directory: crates/ru-re2-python
+
+      - name: Upload sdist
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wheels-sdist
+          path: dist
+          if-no-files-found: error
+
+  verify:
+    runs-on: ubuntu-24.04
+    needs:
+      - ext
+      - ext-sdist
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - &download-packages
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: wheels-*
+          path: dist/
+          merge-multiple: true
+
+      - name: Download third-party licenses
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: third-party-licenses
+          path: crates/ru-re2-python
+
+      # maturin can skip a missing license file without failing the build.
+      - name: Check bundled licenses and RE2 notice
+        working-directory: dist
+        run: |
+          for file in LICENSE NOTICE.txt THIRD_PARTY_LICENSES.txt; do
+            expected="../crates/ru-re2-python/$file"
+            test -s "$expected"
+            for wheel in ru_re2-*.whl; do
+              unzip -p "$wheel" "*/licenses/$file" | cmp - "$expected"
+            done
+            for sdist in ru_re2-*.tar.gz; do
+              tar -xOf "$sdist" "${sdist%.tar.gz}/$file" | cmp - "$expected"
+            done
+          done
+
+  release:
+    if: github.event_name != 'pull_request'
+    needs: verify
+    runs-on: ubuntu-24.04
+    environment: ${{ github.event_name == 'workflow_dispatch' && 'pypi-test' || 'pypi-release' }}
+    permissions:
+      id-token: write
+    steps:
+      - *download-packages
+      - name: Publish ru-re2
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          repository-url: ${{ github.event_name == 'workflow_dispatch' && 'https://test.pypi.org/legacy/' || null }}
+          skip-existing: true

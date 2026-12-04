@@ -1,0 +1,25 @@
+[package]
+name = "ru-re2-cpp"
+links = "ru_re2_cpp"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+# The static library bundles the `regex` crates and the Rust standard library,
+# used under the MIT license, and the Unicode tables of `regex-syntax`. The
+# C++ wrapper (cpp/, include/ru_re2/re2.inc, compat/) is derived from RE2's
+# BSD-3-Clause sources.
+license = "MIT AND BSD-3-Clause AND Unicode-DFS-2016"
+repository.workspace = true
+description = "C++ bindings for ru-re2"
+publish = false
+
+[lib]
+name = "ru_re2_cpp"
+# The C++ binding links the static library. Tests and fuzz targets use the rlib.
+crate-type = ["staticlib", "rlib"]
+
+[dependencies]
+ru-re2 = { workspace = true, features = ["__ru_re2_internal_ffi__"] }
+
+[lints]
+workspace = true

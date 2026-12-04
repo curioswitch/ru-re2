@@ -1,0 +1,165 @@
+name: CI
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch: {} # support manual runs
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  ci:
+    name: CI
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner:
+          - ubuntu-24.04
+          - macos-15
+          - windows-2025
+        include:
+          - runner: ubuntu-24.04
+            coverage: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Setup rust
+        run: |
+          rustup update
+          ${{ matrix.coverage && 'rustup component add llvm-tools-preview' || '' }}
+      - uses: Swatinem/rust-cache@c19371144df3bb44fab255c43d04cbc2ab54d1c4 # v2.9.1
+        with:
+          workspaces: . -> ${{ matrix.coverage && 'target/coverage' || 'target' }}
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
+        with:
+          tool: cargo-make${{ matrix.coverage && ',cargo-llvm-cov' || '' }}
+      - run: cargo make ${{ matrix.coverage && 'coverage' || 'test' }}
+      - name: Summarize coverage
+        if: matrix.coverage
+        run: |
+          {
+            echo '```'
+            cat target/coverage/coverage.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Check small caches with a downstream full DFA
+        run: >-
+          cargo test --locked -p ru-re2 -p ru-re2-cpp
+          --features regex-automata/dfa-build --test integration --test capi small_dfa_cache
+
+  zigbuild:
+    name: zigbuild (${{ matrix.target }})
+    # Keep cross-linking checks off the pull request critical path.
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-gnu
+          - target: x86_64-unknown-linux-musl
+          # Does not run on the runner, so the tests are only built and linked.
+          - target: aarch64-unknown-linux-gnu
+            args: --no-run
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Setup rust
+        run: |
+          rustup update
+          rustup target add ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@c19371144df3bb44fab255c43d04cbc2ab54d1c4 # v2.9.1
+        with:
+          key: ${{ matrix.target }}
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
+        with:
+          version: 0.17.1
+          use-cache: false
+      - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
+        with:
+          tool: cargo-make,cargo-zigbuild@0.24.0
+      - run: cargo make test-zigbuild --target ${{ matrix.target }} ${{ matrix.args }}
+
+  # Builds with the MSRV, for a no_std target, for wasm32 and for big-endian
+  # s390x Linux (DESIGN.md §13). Nothing is linked, so no cross toolchain is
+  # needed.
+  check:
+    name: MSRV, no_std and targets
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Setup rust
+        run: |
+          rustup update
+          rustup target add thumbv7em-none-eabihf wasm32-unknown-unknown s390x-unknown-linux-gnu
+          msrv=$(cargo metadata --locked --no-deps --format-version 1 |
+            jq -er '.packages[] | select(.name == "ru-re2") | .rust_version')
+          rustup toolchain install "$msrv" --profile minimal
+      - uses: Swatinem/rust-cache@c19371144df3bb44fab255c43d04cbc2ab54d1c4 # v2.9.1
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
+        with:
+          tool: cargo-make
+      - run: cargo make check-msrv
+      - run: cargo make check-no-std
+      - run: cargo make check-targets
+
+  package:
+    name: Published crate
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Setup rust
+        run: rustup update
+      - uses: Swatinem/rust-cache@c19371144df3bb44fab255c43d04cbc2ab54d1c4 # v2.9.1
+        with:
+          cache-targets: false
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Test the published crate contents
+        run: |
+          cargo package --locked -p ru-re2
+          version=$(cargo metadata --locked --no-deps --format-version 1 |
+            jq -er '.packages[] | select(.name == "ru-re2") | .version')
+          cargo test --locked --all-features --manifest-path "target/package/ru-re2-${version}/Cargo.toml"
+
+  # Compares ru-re2 with RE2 and Go, and tests the fuzz harness that does so.
+  oracles:
+    name: Reference implementations
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Setup rust
+        run: rustup update
+      - uses: Swatinem/rust-cache@c19371144df3bb44fab255c43d04cbc2ab54d1c4 # v2.9.1
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      # Go 1.27, which go-oracle needs.
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: 1.27.4
+          cache: false
+      - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
+        with:
+          tool: cargo-make
+      - run: cargo make test-fuzz
+      - run: cargo make test-exhaustive
+
+  lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Setup rust
+        run: rustup update
+      - uses: Swatinem/rust-cache@c19371144df3bb44fab255c43d04cbc2ab54d1c4 # v2.9.1
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
+        with:
+          tool: cargo-make
+      - run: cargo make lint

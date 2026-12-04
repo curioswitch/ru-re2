@@ -1,0 +1,5 @@
+alias(
+    name = "re2",
+    actual = "@ru-re2//:re2_compat",
+    visibility = ["//visibility:public"],
+)

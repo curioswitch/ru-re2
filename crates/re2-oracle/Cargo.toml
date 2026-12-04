@@ -1,0 +1,25 @@
+[package]
+name = "re2-oracle"
+version = "0.0.0"
+edition.workspace = true
+rust-version.workspace = true
+license = "MIT AND Apache-2.0 AND BSD-3-Clause"
+description = "Pinned RE2 for differential fuzzing"
+publish = false
+links = "re2"
+
+[features]
+# Compile the C++ shim and link RE2.
+re2 = ["sources"]
+# Expose the extracted sources to tools that read RE2 tests without linking RE2.
+sources = []
+
+[build-dependencies]
+cc.workspace = true
+# std::fs::File::lock needs Rust 1.89.
+fslock = "0.2.1"
+pkg-config.workspace = true
+sha2.workspace = true
+
+[lints]
+workspace = true

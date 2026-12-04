@@ -1,0 +1,3 @@
+# This package must exist because `bazel mod graph` in Bazel 8 runs
+# rules_rust's crate extension, which reads //:MODULE.bazel
+# (`cargo make bazel`). Bazel 9 does not need it.

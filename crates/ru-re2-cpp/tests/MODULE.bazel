@@ -1,0 +1,38 @@
+# Upstream RE2 and link tests under Bazel (DESIGN.md sections 10.3 and 8.5). This
+# module acts as a consumer that swaps RE2 for ru-re2 (README.md) and brings
+# its own, newer rules_rust. Run it with `cargo make bazel` from the
+# repository root.
+
+module(name = "ru-re2-tests")
+
+# Keep this pin in sync with crates/re2-oracle/build.rs.
+_RE2_VERSION = "2026-12-08"
+
+bazel_dep(name = "abseil-cpp", version = "20260817.0")
+bazel_dep(name = "googletest", version = "1.18.0")
+bazel_dep(name = "rules_cc", version = "0.2.31")
+bazel_dep(name = "rules_rust", version = "0.76.0")
+bazel_dep(name = "re2", version = _RE2_VERSION, repo_name = "com_googlesource_code_re2")
+
+# Used only by the BUILD file of @re2_upstream, which sees this module's
+# dependencies.
+bazel_dep(name = "platforms", version = "1.1.0")
+
+# Provides the flag @ru-re2//:rust_runtime.
+bazel_dep(name = "ru-re2", version = "0.1.0")
+
+# The swap of RE2 for ru-re2, as README.md describes.
+local_path_override(module_name = "re2", path = "../compat/bazel")
+local_path_override(module_name = "ru-re2", path = "../../..")
+
+# RE2 itself. Its tests come from here, and the link test links it next to
+# ru-re2.
+http_archive = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
+
+http_archive(
+    name = "re2_upstream",
+    patch_cmds = ["echo 'exports_files(glob([\"re2/testing/*_test.cc\"]))' >> BUILD.bazel"],
+    sha256 = "d1f900f69d85bf46f5c3245b447d19f1830cc0d965bc8a5554545489d5244e0e",
+    strip_prefix = "re2-" + _RE2_VERSION,
+    url = "https://github.com/google/re2/releases/download/{0}/re2-{0}.tar.gz".format(_RE2_VERSION),
+)

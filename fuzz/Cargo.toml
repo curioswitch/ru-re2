@@ -1,0 +1,118 @@
+# Fuzz targets for cargo-fuzz; see `cargo make fuzz`.
+
+[package]
+name = "ru-re2-fuzz"
+version = "0.0.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+ru-re2-test = { path = "../crates/ru-re2-test" }
+ru-re2 = { workspace = true, features = ["__ru_re2_internal_ffi__"] }
+re2-oracle.workspace = true
+ru-re2-python = { path = "../crates/ru-re2-python", optional = true }
+pyo3 = { workspace = true, optional = true }
+# The C ABI. The targets call its functions the way the C++ wrapper does.
+ru-re2-cpp = { path = "../crates/ru-re2-cpp", optional = true }
+# Expand Unicode classes and case mappings before comparing against RE2.
+re2-unicode16 = { path = "../crates/re2-unicode16", optional = true }
+# Use Go as an independent reference when results differ.
+go-oracle = { path = "../crates/go-oracle", optional = true }
+# Locate repetitions that can match the empty string (row 19).
+regex-syntax = { version = "0.8.12", default-features = false, optional = true }
+# Replay the disputed match with markers on nullable loops when Go abstains.
+regex-automata = { version = "0.4.19", default-features = false, features = ["nfa-pikevm", "syntax"], optional = true }
+
+arbitrary = { version = "1.5.0", features = ["derive"] }
+libfuzzer-sys = { version = "0.4.13", optional = true }
+
+[[test]]
+name = "exhaustive"
+required-features = ["libfuzzer"]
+
+[[test]]
+name = "posix"
+required-features = ["libfuzzer"]
+
+[[test]]
+name = "unicode"
+required-features = ["libfuzzer"]
+
+[build-dependencies]
+# Compiles the C++ wrapper when the `libfuzzer` feature is on.
+cc.workspace = true
+pyo3-build-config = { version = "0.30.1", features = ["resolve-config"], optional = true }
+
+[features]
+# Native targets. Without either fuzz feature the library has only the input
+# format and workspace builds skip libFuzzer and the oracles.
+libfuzzer = ["dep:libfuzzer-sys", "dep:ru-re2-cpp", "dep:re2-unicode16", "dep:go-oracle", "dep:regex-syntax", "dep:regex-automata", "go-oracle/go", "re2-oracle/re2", "seeds"]
+# The Python target embeds CPython and uses the google-re2 wheel as its oracle.
+python = ["dep:libfuzzer-sys", "dep:pyo3", "dep:pyo3-build-config", "dep:ru-re2-python", "dep:re2-unicode16", "dep:regex-syntax", "dep:regex-automata"]
+# The seed generator. It reads RE2's tests from the sources that the oracle
+# downloads, and does not build RE2.
+seeds = ["re2-oracle/sources"]
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "syntax"
+path = "fuzz_targets/syntax.rs"
+test = false
+doc = false
+bench = false
+required-features = ["libfuzzer"]
+
+[[bin]]
+name = "search"
+path = "fuzz_targets/search.rs"
+test = false
+doc = false
+bench = false
+required-features = ["libfuzzer"]
+
+[[bin]]
+name = "iter"
+path = "fuzz_targets/iter.rs"
+test = false
+doc = false
+bench = false
+required-features = ["libfuzzer"]
+
+[[bin]]
+name = "replace"
+path = "fuzz_targets/replace.rs"
+test = false
+doc = false
+bench = false
+required-features = ["libfuzzer"]
+
+[[bin]]
+name = "set"
+path = "fuzz_targets/set.rs"
+test = false
+doc = false
+bench = false
+required-features = ["libfuzzer"]
+
+[[bin]]
+name = "python"
+path = "fuzz_targets/python.rs"
+test = false
+doc = false
+bench = false
+required-features = ["python"]
+
+# Writes fuzz/seeds/<target>/ for the targets above. See src/bin/seeds.rs.
+[[bin]]
+name = "seeds"
+path = "src/bin/seeds.rs"
+doc = false
+bench = false
+required-features = ["seeds"]

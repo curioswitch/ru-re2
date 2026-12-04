@@ -1,0 +1,366 @@
+# Task definitions for cargo-make (`cargo install cargo-make`). Run one with
+# `cargo make <task>`, or `cargo make` for the checks.
+
+[config]
+default_to_workspace = false
+skip_core_tasks = true
+
+# By default cargo-make fills the environment with many values that change
+# between runs. They would invalidate the sccache key and nothing uses them, so
+# turn them off.
+skip_git_env_info = true
+skip_rust_env_info = true
+skip_crate_env_info = true
+
+[env]
+CARGO_MAKE_CI = { unset = true }
+CARGO_MAKE_PR = { unset = true }
+
+[tasks.default]
+alias = "check"
+
+[tasks.check]
+description = "Run all checks"
+dependencies = ["lint", "test", "test-fuzz", "test-cpp", "bazel", "python"]
+
+[tasks.lint]
+description = "Run all linters"
+dependencies = ["lint-rust", "lint-fmt", "lint-doc"]
+
+[tasks.lint-rust]
+description = "Run clippy (the Python extension is linted by the python task)"
+command = "cargo"
+args = [
+  "clippy",
+  "--locked",
+  "--workspace",
+  "--all-features",
+  "--tests",
+  "--bins",
+  "--examples",
+  "--",
+  "-D",
+  "warnings",
+]
+
+[tasks.lint-fmt]
+description = "Check formatting"
+command = "cargo"
+args = ["fmt", "--all", "--check"]
+
+[tasks.lint-doc]
+description = "Build the Rust and C++ binding docs, with and without private items, and fail on warnings"
+script_runner = "bash"
+script = '''
+set -euo pipefail
+export RUSTDOCFLAGS="-D warnings"
+cargo doc --locked --no-deps -p ru-re2 -p ru-re2-cpp
+cargo doc --locked --no-deps -p ru-re2 -p ru-re2-cpp --document-private-items
+'''
+
+[tasks.format]
+description = "Format Rust code"
+command = "cargo"
+args = ["fmt", "--all"]
+
+[tasks.test]
+description = "Run tests"
+dependencies = ["test-default", "test-no-std", "api-parity"]
+
+[tasks.test-default]
+description = "Run the Rust and C++ binding tests (no RE2 needed)"
+command = "cargo"
+args = ["test", "--locked", "-p", "ru-re2", "-p", "ru-re2-cpp"]
+
+[tasks.test-capi-miri]
+description = "Run the C ABI tests under Miri (needs a nightly toolchain with Miri, set with RU_RE2_MIRI_TOOLCHAIN; not part of check)"
+script_runner = "bash"
+script = '''
+set -euo pipefail
+cargo "+${RU_RE2_MIRI_TOOLCHAIN:-nightly}" miri test --locked -p ru-re2-cpp --test capi
+'''
+
+[tasks.test-cpp]
+description = "Check the native C++ header with strict warnings, build the C++ library with CMake, then run RE2's C++ tests against it and the install test (needs CMake, a C++ compiler and abseil; CMAKE_PREFIX_PATH can point to abseil)"
+dependencies = ["re2-sources"]
+script_runner = "bash"
+script = '''
+set -euo pipefail
+include=crates/ru-re2-cpp/include
+c++ -std=c++17 -Wall -Wextra -Werror -pedantic -I"${include}" -fsyntax-only -x c++ "${include}/ru_re2/re2.h"
+build="${CARGO_TARGET_DIR:-target}/cmake"
+cmake -S . -B "${build}" -DCMAKE_BUILD_TYPE=Release -DRU_RE2_BUILD_TESTS=ON -DRU_RE2_INSTALL_RE2_COMPAT=ON
+cmake --build "${build}" --config Release --parallel
+ctest --test-dir "${build}" -C Release --output-on-failure --parallel 8
+'''
+
+[tasks.bazel]
+description = "Run RE2's C++ suite and the link test under Bazel (needs bazelisk and lld; RU_RE2_LLD sets the lld path on macOS). See the script for what is checked"
+cwd = "crates/ru-re2-cpp/tests"
+script_runner = "bash"
+# Builds the root module by itself, which uses the low dependency versions in
+# its MODULE.bazel. Checks that the Bazel swap leaves one re2 module and the
+# tests' own rules_rust. Then runs RE2's tests and the link test with the
+# platform linker (GNU ld on Linux) and with lld. Each run links the C ABI once
+# as a static library and once as an rlib over an external runtime. Linux also
+# links the rlib dynamically. On Windows only RE2's suite runs.
+script = '''
+set -euo pipefail
+trap 'bazel shutdown' EXIT
+case "$(uname -s)" in
+  Darwin) linkers=("" "--linkopt=--ld-path=${RU_RE2_LLD:-/opt/homebrew/opt/lld@22/bin/ld64.lld}") ;;
+  # If lld is installed, Bazel links with --start-lib, which GNU ld lacks.
+  Linux) linkers=("--linkopt=-fuse-ld=bfd --features=-supports_start_end_lib" "--linkopt=-fuse-ld=lld") ;;
+  *)
+    bazel test //upstream
+    exit
+    ;;
+esac
+(
+  cd ../../..
+  trap 'bazel shutdown' EXIT
+  echo "== bazel build //:all (root module)"
+  bazel build --symlink_prefix=/ //:all
+)
+modules="$(bazel mod graph | grep -oE '(ru-)?re2@[^ ]*|rules_rust@[^ ]*' | LC_ALL=C sort -u | xargs)"
+echo "modules: ${modules}"
+test "${modules}" = "re2@_ ru-re2@_ rules_rust@0.76.0"
+# Link statically with rlibs, as Envoy does.
+rlib="--@ru-re2//:rust_runtime=//link:runtime --dynamic_mode=off"
+for linker in "${linkers[@]}"; do
+  for runtime in "" "${rlib}"; do
+    echo "== bazel test //... ${linker} ${runtime}"
+    bazel test //... ${linker} ${runtime}
+  done
+  # The link test must get the allocator shim from the runtime and nowhere
+  # else.
+  if out="$(bazel build //link:link_test ${linker} --@ru-re2//:rust_runtime=@abseil-cpp//absl/base --dynamic_mode=off 2>&1)"; then
+    echo "link_test linked without a Rust runtime"
+    exit 1
+  fi
+  grep -q __rust_alloc <<<"${out}"
+done
+# Test README.md's flag for dynamic linking, which is the default for cc_test
+# on Linux.
+if [[ "$(uname -s)" == Linux ]]; then
+  echo "== bazel test //... (rlib, dynamic)"
+  bazel test //... ${linkers[0]} --@ru-re2//:rust_runtime=//link:runtime \
+    --@rules_rust//rust/settings:default_allocator_library=@rules_rust//ffi/cc/empty
+fi
+# GNU ld reads archives in order, so the runtime must come after the ru-re2
+# rlibs.
+bazel aquery 'mnemonic("CppLink", kind(cc_test, //...))' ${rlib} --output=text | awk -v RS= '{
+  last = ""; for (i = 1; i <= NF; i++) if ($i ~ /(\/ru-re2\+[^\/]*\/|\/libruntime).*\.a$/) last = $i
+  if (last !~ /\/libruntime\.a$/) { print "runtime not last: " last; bad = 1 }
+} END { exit bad + (NR == 0) }'
+'''
+
+[tasks.test-fuzz]
+description = "Test the fuzz harness and its reference implementations (needs Go 1.27 and a C++ compiler)"
+command = "cargo"
+args = [
+  "test", "--locked", "-p", "ru-re2-fuzz", "-p", "re2-oracle", "-p", "go-oracle",
+  "--features", "ru-re2-fuzz/libfuzzer", "--lib", "--test", "posix", "--test", "unicode", "--bin", "seeds",
+]
+
+[tasks.test-asan]
+description = "Run the Rust and C ABI tests under AddressSanitizer"
+script_runner = "bash"
+script = '''
+set -euo pipefail
+target="$(rustc +nightly -vV | sed -n 's/^host: //p')"
+export RUSTFLAGS="-Zsanitizer=address"
+export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-target}/asan"
+cargo +nightly test --locked -Zbuild-std --target "${target}" -p ru-re2 -p ru-re2-cpp --lib --tests
+'''
+
+[tasks.test-tsan]
+description = "Run the shared regex test under ThreadSanitizer"
+script_runner = "bash"
+script = '''
+set -euo pipefail
+target="$(rustc +nightly -vV | sed -n 's/^host: //p')"
+export RUSTFLAGS="-Zsanitizer=thread"
+export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-target}/tsan"
+cargo +nightly test --locked -Zbuild-std --target "${target}" -p ru-re2-cpp --test capi -- threads --exact
+'''
+
+[tasks.test-zigbuild]
+description = "Run Rust and C ABI tests with cargo-zigbuild and Zig"
+command = "cargo-zigbuild"
+args = ["test", "--locked", "-p", "ru-re2", "-p", "ru-re2-cpp", "--lib", "--tests", "${@}"]
+
+[tasks.coverage]
+description = "Run the standard tests and report line coverage (needs cargo-llvm-cov)"
+script_runner = "bash"
+script = '''
+set -euo pipefail
+export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-target}/coverage"
+source <(cargo llvm-cov show-env --sh)
+cargo llvm-cov clean --workspace
+cargo make test
+packages=(-p ru-re2 -p ru-re2-cpp)
+cargo llvm-cov report "${packages[@]}" --lcov --output-path "${CARGO_TARGET_DIR}/lcov.info"
+cargo llvm-cov report "${packages[@]}" --summary-only | tee "${CARGO_TARGET_DIR}/coverage.txt"
+'''
+
+[tasks.test-no-std]
+description = "Run the crate tests without std"
+command = "cargo"
+args = ["test", "--locked", "-p", "ru-re2", "--no-default-features"]
+
+[tasks.api-parity]
+description = "Run the API parity tests against ru-re2 and against regex"
+dependencies = ["api-parity-ru-re2", "api-parity-upstream"]
+
+[tasks.api-parity-ru-re2]
+description = "Run the API parity tests against ru-re2"
+command = "cargo"
+args = ["test", "--locked", "-p", "api-parity"]
+
+[tasks.api-parity-upstream]
+description = "Run the same API parity tests against the regex crate"
+command = "cargo"
+args = ["test", "--locked", "-p", "api-parity", "--features", "upstream"]
+
+[tasks.python-lint]
+description = "Lint the Python package and Rust extension"
+cwd = "crates/ru-re2-python"
+command = "uv"
+args = ["run", "--locked", "poe", "lint"]
+
+[tasks.python]
+description = "Build, lint and test the Python package (needs uv)"
+cwd = "crates/ru-re2-python"
+command = "uv"
+args = ["run", "--locked", "poe", "all"]
+
+# Keep debug assertions and overflow checks on for local tests.
+[tasks.python.env]
+CARGO_PROFILE_RELEASE_DEBUG_ASSERTIONS = "true"
+CARGO_PROFILE_RELEASE_OVERFLOW_CHECKS = "true"
+
+[tasks.python-bench]
+description = "Benchmark the Python package against google-re2 and re (needs uv; results are noisy, so not part of check)"
+cwd = "crates/ru-re2-python"
+command = "uv"
+args = ["run", "--locked", "poe", "bench"]
+
+[tasks.re2-sources]
+description = "Fetch the pinned RE2 test sources"
+command = "cargo"
+args = ["build", "--locked", "-p", "re2-oracle", "--features", "sources"]
+
+[tasks.test-exhaustive]
+description = "Run the ports of RE2's exhaustive and random tests and check the fuzz harness's Unicode rewriter over every code point (slow; needs Go 1.27 and a C++ compiler)"
+command = "cargo"
+args = [
+  "test", "--release", "--locked", "-p", "ru-re2-fuzz", "--features", "libfuzzer",
+  "--test", "exhaustive", "--test", "unicode", "--", "--ignored",
+]
+
+[tasks.check-no-std]
+description = "Build the crate for a no_std target"
+command = "cargo"
+args = ["build", "--locked", "-p", "ru-re2", "--no-default-features", "--target", "thumbv7em-none-eabihf"]
+
+[tasks.check-targets]
+description = "Build the crate for wasm32, and the crate and C ABI for big-endian s390x Linux (needs both targets from rustup; nothing is linked)"
+script_runner = "bash"
+script = '''
+set -euo pipefail
+cargo build --locked -p ru-re2 --target wasm32-unknown-unknown
+cargo build --locked -p ru-re2 -p ru-re2-cpp --target s390x-unknown-linux-gnu
+'''
+
+[tasks.check-msrv]
+description = "Check the crate and C ABI with the minimum supported Rust version from Cargo.toml (needs jq and that toolchain from rustup)"
+script_runner = "bash"
+script = '''
+set -euo pipefail
+msrv=$(cargo metadata --locked --no-deps --format-version 1 |
+  jq -er '.packages[] | select(.name == "ru-re2") | .rust_version')
+cargo "+${msrv}" check --locked -p ru-re2 -p ru-re2-cpp
+cargo "+${msrv}" check --locked -p ru-re2 --no-default-features
+'''
+
+[tasks.fuzz-seeds]
+description = "Write fuzz seed inputs into fuzz/seeds, from RE2's search tests and the documented differences"
+command = "cargo"
+args = ["run", "--locked", "-p", "ru-re2-fuzz", "--features", "seeds", "--bin", "seeds"]
+
+[tasks.fuzz]
+description = "Write the seeds, then run each fuzz target for FUZZ_SECONDS (default 60) (needs cargo-fuzz, clang, Go 1.27 and uv)"
+dependencies = ["fuzz-seeds"]
+script_runner = "bash"
+script = '''
+set -euo pipefail
+failed=()
+for target in ${FUZZ_TARGETS}; do
+  mkdir -p "fuzz/corpus/${target}"
+  inputs=("fuzz/corpus/${target}")
+  # Python decodes the same input format as search.
+  format=$target
+  if [[ $target == python ]]; then format=search; fi
+  if [ -d "fuzz/seeds/${format}" ]; then
+    inputs+=("fuzz/seeds/${format}")
+  fi
+  # The length-prefixed targets discard inputs over MAX_INPUT.
+  max_len=4096
+  if [[ $target == syntax ]]; then max_len=16384; fi
+  options=("-max_len=$max_len")
+  # libFuzzer takes one dictionary. Formats with their own add it to the
+  # syntax one.
+  dict=fuzz/dicts/syntax.dict
+  if [[ $format != syntax ]]; then
+    mkdir -p "${CARGO_TARGET_DIR:-target}/fuzz-dicts"
+    combined="${CARGO_TARGET_DIR:-target}/fuzz-dicts/${format}.dict"
+    cat "$dict" "fuzz/dicts/${format}.dict" >"$combined"
+    dict=$combined
+  fi
+  options+=("-dict=$dict")
+  # Keep going with the other targets if one fails.
+  if ! bash fuzz/run.sh run "${target}" "${inputs[@]}" -- \
+    -max_total_time="${FUZZ_SECONDS:-60}" -print_final_stats=1 "${options[@]}"; then
+    failed+=("${target}")
+  fi
+done
+if [ "${#failed[@]}" -ne 0 ]; then
+  echo "fuzz targets failed: ${failed[*]}" >&2
+  exit 1
+fi
+'''
+
+# Build the C++ with AddressSanitizer and libFuzzer coverage, to match
+# rustc's sanitizer runtime.
+[tasks.fuzz.env]
+FUZZ_TARGETS = { value = "syntax search iter replace set python", condition = { env_not_set = ["FUZZ_TARGETS"] } }
+CC = { value = "clang", condition = { env_not_set = ["CC"] } }
+CXX = { value = "clang++", condition = { env_not_set = ["CXX"] } }
+CFLAGS = "-fsanitize=address -fsanitize-coverage=inline-8bit-counters,pc-table,trace-cmp -mllvm -asan-guard-against-version-mismatch=0"
+CXXFLAGS = "-fsanitize=address -fsanitize-coverage=inline-8bit-counters,pc-table,trace-cmp -mllvm -asan-guard-against-version-mismatch=0"
+# Always build the oracle from source, so it gets the flags above.
+RU_RE2_ORACLE_SYSTEM = { unset = true }
+
+[tasks.fuzz-build]
+extend = "fuzz"
+description = "Write the seeds, then build every fuzz target (needs cargo-fuzz, clang, Go 1.27 and uv)"
+script = '''
+set -euo pipefail
+triple="$(rustc +nightly -vV | sed -n 's/^host: //p')"
+cargo +nightly fuzz build --target "${triple}" --features libfuzzer
+bash fuzz/run.sh build python
+'''
+
+[tasks.fuzz-cmin]
+extend = "fuzz"
+description = "Minimize the fuzz corpus in fuzz/corpus (needs cargo-fuzz and clang)"
+dependencies = []
+script = '''
+set -euo pipefail
+for target in ${FUZZ_TARGETS}; do
+  if [ -d "fuzz/corpus/${target}" ]; then
+    bash fuzz/run.sh cmin "${target}" "fuzz/corpus/${target}" -- -max_len=16384
+  fi
+done
+'''

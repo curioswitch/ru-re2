@@ -1,0 +1,20 @@
+[package]
+name = "re2-unicode16"
+version = "0.0.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Unicode 16 pattern expansion for RE2 compatibility tests"
+publish = false
+
+[dependencies]
+# Keep Unicode tables in sync with ru-re2.
+regex-syntax = { version = "0.8.12", default-features = false, features = [
+    "std",
+    "unicode-case",
+    "unicode-gencat",
+    "unicode-script",
+] }
+
+[lints]
+workspace = true

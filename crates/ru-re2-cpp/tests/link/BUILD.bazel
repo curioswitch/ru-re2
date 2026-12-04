@@ -1,0 +1,52 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("@rules_cc//cc:cc_test.bzl", "cc_test")
+load("@rules_rust//rust:defs.bzl", "rust_library", "rust_static_library")
+
+# The link test (DESIGN.md section 8.5). One binary contains the compat
+# re2::RE2, real RE2's re2::RE2 and other Rust code. By default ru-re2's C ABI
+# and :other are two static libraries, each with its own copy of std. With
+# --@ru-re2//:rust_runtime=//link:runtime, both are rlibs, as in Envoy, and
+# the allocator shim can only come from :runtime.
+
+cc_test(
+    name = "link_test",
+    size = "small",
+    srcs = ["main.cc"],
+    # :other must come after @re2 so that, in rlib mode, its rlib and std
+    # follow the runtime on the link line.
+    deps = [
+        ":real",
+        "@com_googlesource_code_re2//:re2",
+    ] + select({
+        "@ru-re2//:static": [":other_static"],
+        "//conditions:default": [":other_rlib"],
+    }),
+)
+
+# Real RE2. It is wrapped in its own library because main.cc must not see
+# its headers.
+cc_library(
+    name = "real",
+    srcs = ["real.cc"],
+    implementation_deps = ["@re2_upstream//:re2"],
+)
+
+rust_static_library(
+    name = "other_static",
+    srcs = ["other.rs"],
+    crate_name = "other",
+    edition = "2021",
+)
+
+rust_library(
+    name = "other_rlib",
+    srcs = ["other.rs"],
+    crate_name = "other",
+    edition = "2021",
+)
+
+rust_static_library(
+    name = "runtime",
+    srcs = ["runtime.rs"],
+    edition = "2021",
+)

@@ -1,0 +1,24 @@
+name: Miri
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    # The library itself forbids unsafe code. Main covers changes to it.
+    paths:
+      - "crates/ru-re2-cpp/src/**"
+      - "crates/ru-re2-cpp/tests/capi/**"
+      - ".github/workflows/miri.yaml"
+  workflow_dispatch: {}
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  capi:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: rustup toolchain install nightly-2026-10-20 --profile minimal --component miri
+      - run: cargo +nightly-2026-10-20 miri test --locked -p ru-re2-cpp --test capi
