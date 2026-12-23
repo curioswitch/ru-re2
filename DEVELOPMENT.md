@@ -12,6 +12,7 @@
 - `crates/re2-oracle/`, `crates/go-oracle/` and `crates/re2-unicode16/` provide
   the references for the five native fuzz targets in `fuzz/`. The Python
   target compares the bindings with the pinned google-re2 wheel.
+- `crates/xtask/` contains the code for `cargo make test-cpp` and `cargo make bazel`.
 
 [DESIGN.md](DESIGN.md) describes the architecture, compatibility checks and
 dependency upgrade procedure.

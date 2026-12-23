@@ -83,77 +83,13 @@ cargo "+${RU_RE2_MIRI_TOOLCHAIN:-nightly}" miri test --locked -p ru-re2-cpp --te
 [tasks.test-cpp]
 description = "Check the native C++ header with strict warnings, build the C++ library with CMake, then run RE2's C++ tests against it and the install test (needs CMake, a C++ compiler and abseil; CMAKE_PREFIX_PATH can point to abseil)"
 dependencies = ["re2-sources"]
-script_runner = "bash"
-script = '''
-set -euo pipefail
-include=crates/ru-re2-cpp/include
-c++ -std=c++17 -Wall -Wextra -Werror -pedantic -I"${include}" -fsyntax-only -x c++ "${include}/ru_re2/re2.h"
-build="${CARGO_TARGET_DIR:-target}/cmake"
-cmake -S . -B "${build}" -DCMAKE_BUILD_TYPE=Release -DRU_RE2_BUILD_TESTS=ON -DRU_RE2_INSTALL_RE2_COMPAT=ON
-cmake --build "${build}" --config Release --parallel
-ctest --test-dir "${build}" -C Release --output-on-failure --parallel 8
-'''
+command = "cargo"
+args = ["run", "--locked", "-p", "xtask", "--", "test-cpp"]
 
 [tasks.bazel]
-description = "Run RE2's C++ suite and the link test under Bazel (needs bazelisk and lld; RU_RE2_LLD sets the lld path on macOS). See the script for what is checked"
-cwd = "crates/ru-re2-cpp/tests"
-script_runner = "bash"
-# Builds the root module by itself, which uses the low dependency versions in
-# its MODULE.bazel. Checks that the Bazel swap leaves one re2 module and the
-# tests' own rules_rust. Then runs RE2's tests and the link test with the
-# platform linker (GNU ld on Linux) and with lld. Each run links the C ABI once
-# as a static library and once as an rlib over an external runtime. Linux also
-# links the rlib dynamically. On Windows only RE2's suite runs.
-script = '''
-set -euo pipefail
-trap 'bazel shutdown' EXIT
-case "$(uname -s)" in
-  Darwin) linkers=("" "--linkopt=--ld-path=${RU_RE2_LLD:-/opt/homebrew/opt/lld@22/bin/ld64.lld}") ;;
-  # If lld is installed, Bazel links with --start-lib, which GNU ld lacks.
-  Linux) linkers=("--linkopt=-fuse-ld=bfd --features=-supports_start_end_lib" "--linkopt=-fuse-ld=lld") ;;
-  *)
-    bazel test //upstream
-    exit
-    ;;
-esac
-(
-  cd ../../..
-  trap 'bazel shutdown' EXIT
-  echo "== bazel build //:all (root module)"
-  bazel build --symlink_prefix=/ //:all
-)
-modules="$(bazel mod graph | grep -oE '(ru-)?re2@[^ ]*|rules_rust@[^ ]*' | LC_ALL=C sort -u | xargs)"
-echo "modules: ${modules}"
-test "${modules}" = "re2@_ ru-re2@_ rules_rust@0.76.0"
-# Link statically with rlibs, as Envoy does.
-rlib="--@ru-re2//:rust_runtime=//link:runtime --dynamic_mode=off"
-for linker in "${linkers[@]}"; do
-  for runtime in "" "${rlib}"; do
-    echo "== bazel test //... ${linker} ${runtime}"
-    bazel test //... ${linker} ${runtime}
-  done
-  # The link test must get the allocator shim from the runtime and nowhere
-  # else.
-  if out="$(bazel build //link:link_test ${linker} --@ru-re2//:rust_runtime=@abseil-cpp//absl/base --dynamic_mode=off 2>&1)"; then
-    echo "link_test linked without a Rust runtime"
-    exit 1
-  fi
-  grep -q __rust_alloc <<<"${out}"
-done
-# Test README.md's flag for dynamic linking, which is the default for cc_test
-# on Linux.
-if [[ "$(uname -s)" == Linux ]]; then
-  echo "== bazel test //... (rlib, dynamic)"
-  bazel test //... ${linkers[0]} --@ru-re2//:rust_runtime=//link:runtime \
-    --@rules_rust//rust/settings:default_allocator_library=@rules_rust//ffi/cc/empty
-fi
-# GNU ld reads archives in order, so the runtime must come after the ru-re2
-# rlibs.
-bazel aquery 'mnemonic("CppLink", kind(cc_test, //...))' ${rlib} --output=text | awk -v RS= '{
-  last = ""; for (i = 1; i <= NF; i++) if ($i ~ /(\/ru-re2\+[^\/]*\/|\/libruntime).*\.a$/) last = $i
-  if (last !~ /\/libruntime\.a$/) { print "runtime not last: " last; bad = 1 }
-} END { exit bad + (NR == 0) }'
-'''
+description = "Run RE2's C++ suite and the link test under Bazel (needs bazelisk and lld; RU_RE2_LLD sets the lld path on macOS). See crates/xtask/src/bazel.rs for what is checked"
+command = "cargo"
+args = ["run", "--locked", "-p", "xtask", "--", "bazel"]
 
 [tasks.test-fuzz]
 description = "Test the fuzz harness and its reference implementations (needs Go 1.27 and a C++ compiler)"
