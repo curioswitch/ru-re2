@@ -6,38 +6,46 @@ on:
     paths:
       - "src/**"
       - "crates/ru-re2-cpp/**"
+      - "crates/ru-re2-swap/**"
       - "Cargo.lock"
       - "*.bazel*"
       - "*.bzl"
-      - "scripts/swap.sh"
       - ".github/workflows/swap.yaml"
   workflow_dispatch: {}
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
 permissions:
   contents: read
-# Swaps RE2 for ru-re2 in Envoy and cel-cpp using scripts/swap.sh and runs their.
-# You can run the script locally too.
+# Swaps RE2 for ru-re2 in Envoy and cel-cpp using crates/ru-re2-swap and runs
+# their tests. You can run the tool locally too.
+#
+# The Linux jobs run in images pinned by digest, so that a runner upgrade does
+# not change the compiler or system libraries. Bazel does not track those, so
+# each image has its own cache.
 jobs:
   envoy:
     name: Envoy (${{ matrix.name }})
     runs-on: ${{ matrix.runner || 'ubuntu-26.04' }}
+    container: ${{ matrix.image }}
     timeout-minutes: 360
     strategy:
       fail-fast: false
       matrix:
         include:
-          - name: regex_test
-            args: test //test/common/common:regex_test
+          # Envoy's own CI image. When updating the Envoy commit below, take the
+          # digest from build-image in its .github/config.yml.
           - name: regex_test msan
+            image: &envoy-image docker.io/envoyproxy/envoy-build@sha256:fc8c92ac655f34f3f3ebf489eda3a66ccb3f67b66007d835782530c4fb3a0b83
             args: test --config=msan //test/common/common:regex_test
           # hickory is one of envoy-static's default extensions. ru-re2 is built
           # as an rlib over Envoy's Rust runtime, like the binary's other Rust
           # code.
           - name: envoy-static rlib
+            image: *envoy-image
             args: >-
               test //source/exe:envoy-static
               //test/extensions/network/dns_resolver/hickory:hickory_dns_impl_test
+              //test/common/common:regex_test
               --@ru-re2//:rust_runtime=//source/extensions/dynamic_modules/sdk/rust:rust_runtime
           # This is the macOS run that developers also do locally.
           # On macOS 27, dyld rejects proc macros that rules_rust
@@ -51,6 +59,12 @@ jobs:
               //test/common/common:regex_test
               --@ru-re2//:rust_runtime=//source/extensions/dynamic_modules/sdk/rust:rust_runtime
     steps:
+      - if: matrix.image
+        name: Setup rust
+        run: &setup-rust |
+          apt-get update
+          apt-get install -y --no-install-recommends gcc libc6-dev rustup
+          rustup default stable
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: ru-re2
@@ -63,18 +77,25 @@ jobs:
       - uses: bazel-contrib/setup-bazel@f34d6a05eae3c24acab7fa54587492daeaeffdab # 0.19.2
         with:
           module-root: envoy
+          cache-version: ${{ matrix.image || matrix.runner }}
           disk-cache: ${{ matrix.name }}
+      - run: cargo run --locked --manifest-path ru-re2/Cargo.toml -p ru-re2-swap -- envoy ru-re2
       # Upstream RE2 hides missing-field warnings in every includer, and Envoy
       # has several. Keep those diagnostics visible without failing the build.
       # --keep_going reports every compile error, not just the first.
-      - run: >-
-          ru-re2/scripts/swap.sh envoy ${{ matrix.args }} --keep_going --test_output=errors
+      - working-directory: envoy
+        run: >-
+          bazel ${{ matrix.args }} --keep_going --test_output=errors
           '--per_file_copt=^source/.*\.cc$@-Wno-error=missing-field-initializers'
 
   cel-cpp:
     name: cel-cpp
     runs-on: ubuntu-26.04
+    # Bazel's CI image, which has GCC 13. cel-cpp's own CI image is not public.
+    container: &cel-image gcr.io/bazel-public/ubuntu2404@sha256:c937f7d63d29cc7c35d397a0314b0a2dfbf94b8866226ab4feae71f7ee3e16e6
     steps:
+      - name: Setup rust
+        run: *setup-rust
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: ru-re2
@@ -86,18 +107,21 @@ jobs:
       - uses: bazel-contrib/setup-bazel@f34d6a05eae3c24acab7fa54587492daeaeffdab # 0.19.2
         with:
           module-root: cel-cpp
+          cache-version: *cel-image
           disk-cache: cel-cpp
+      - run: cargo run --locked --manifest-path ru-re2/Cargo.toml -p ru-re2-swap -- cel-cpp ru-re2
       # Runs every test under these packages that depends on re2. The local run
       # picks them the same way, with cquery so that selects resolve for the
       # platform. The tests that upstream's CI skips by tag are excluded: the
       # benchmarks overflow an 8 MB stack with real RE2 too.
       - shell: bash
+        working-directory: cel-cpp
         run: |
           set -euo pipefail
-          tests="$(ru-re2/scripts/swap.sh cel-cpp cquery "${TESTS}" | cut -d' ' -f1)"
+          tests="$(bazel cquery "${TESTS}" | cut -d' ' -f1)"
           [[ -n "$tests" ]] || { echo "No cel-cpp tests depend on RE2" >&2; exit 1; }
           mapfile -t targets <<< "$tests"
-          ru-re2/scripts/swap.sh cel-cpp test --test_tag_filters=-benchmark,-notap "${targets[@]}"
+          bazel test --test_tag_filters=-benchmark,-notap "${targets[@]}"
         env:
           TESTS: >-
             kind(test, rdeps(//runtime/... + //extensions/... + //validator/... + //eval/...,

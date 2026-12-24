@@ -68,9 +68,9 @@ description = "Run tests"
 dependencies = ["test-default", "test-no-std", "api-parity"]
 
 [tasks.test-default]
-description = "Run the Rust and C++ binding tests (no RE2 needed)"
+description = "Run the Rust, C++ binding and swap tool tests (no RE2 needed)"
 command = "cargo"
-args = ["test", "--locked", "-p", "ru-re2", "-p", "ru-re2-cpp"]
+args = ["test", "--locked", "-p", "ru-re2", "-p", "ru-re2-cpp", "-p", "ru-re2-swap"]
 
 [tasks.test-capi-miri]
 description = "Run the C ABI tests under Miri (needs a nightly toolchain with Miri, set with RU_RE2_MIRI_TOOLCHAIN; not part of check)"
