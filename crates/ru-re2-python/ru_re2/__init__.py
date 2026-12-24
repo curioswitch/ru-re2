@@ -1,3 +1,6 @@
+# Copyright (c) CurioSwitch (oss@curioswitch.org)
+# SPDX-License-Identifier: MIT
+
 """Search with RE2 patterns using the google-re2 API.
 
 Do not mutate search text while a search or finditer iterator is active.

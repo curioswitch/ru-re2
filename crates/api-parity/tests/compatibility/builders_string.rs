@@ -1,6 +1,9 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! `regex::RegexBuilder` and `regex::RegexSetBuilder`.
 //!
-//! The methods ru-re2 omits (DESIGN.md section 7.2) are only called with
+//! The methods ru-re2 omits are only called with
 //! `--features upstream`.
 
 use crate::api::{RegexBuilder, RegexSetBuilder};

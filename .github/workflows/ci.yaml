@@ -85,7 +85,7 @@ jobs:
       - run: cargo make test-zigbuild --target ${{ matrix.target }} ${{ matrix.args }}
 
   # Builds with the MSRV, for a no_std target, for wasm32 and for big-endian
-  # s390x Linux (DESIGN.md §13). Nothing is linked, so no cross toolchain is
+  # s390x Linux. Nothing is linked, so no cross toolchain is
   # needed.
   check:
     name: MSRV, no_std and targets
@@ -161,5 +161,5 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
         with:
-          tool: cargo-make
+          tool: cargo-make,hawkeye@7.3.0
       - run: cargo make lint

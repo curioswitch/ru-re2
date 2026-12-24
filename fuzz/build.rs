@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! With the `libfuzzer` feature, compiles the C++ wrapper
 //! (`crates/ru-re2-cpp/cpp`, namespace `ru_re2`) and `shim/cpp.cc`, which
 //! `src/cpp.rs` calls. It uses the C++ flags that cargo-fuzz sets (CXXFLAGS).

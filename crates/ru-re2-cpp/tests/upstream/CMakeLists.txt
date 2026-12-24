@@ -1,9 +1,12 @@
+# Copyright (c) CurioSwitch (oss@curioswitch.org)
+# SPDX-License-Identifier: MIT
+
 # Run RE2's re2_test.cc, set_test.cc and re2_arg_test.cc
 # against the compatibility library re2::re2 with GoogleTest and Abseil.
 # - set_test.cc and re2_arg_test.cc run unmodified.
 # - re2_test.cc runs without #include "re2/regexp.h" and without the TESTs
-#   that manifest.txt lists, each with its DESIGN.md row (strip.cmake).
-# - differences.cc tests row 22, the POSIX options and the C++ wrapper.
+#   that manifest.txt lists (strip.cmake).
+# - differences.cc tests the deleted methods, the POSIX options and the C++ wrapper.
 # - wrapper.cc tests the parts of the wrapper that RE2's tests do not cover.
 # - set_error_kinds.cc tests the wrapper's RE2::Set on a stand-in for the C ABI.
 # With RU_RE2_INSTALL_RE2_COMPAT, it also installs both packages into the

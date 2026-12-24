@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! RE2's `ParseEscape` (`re2/parse.cc`): the escapes that stand for one
 //! code point, outside a class and in one.
 

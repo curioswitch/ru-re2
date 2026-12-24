@@ -1,8 +1,11 @@
+# Copyright (c) CurioSwitch (oss@curioswitch.org)
+# SPDX-License-Identifier: MIT
+
 load("@rules_cc//cc:cc_library.bzl", "cc_library")
 load("@rules_cc//cc:cc_test.bzl", "cc_test")
 load("@rules_rust//rust:defs.bzl", "rust_library", "rust_static_library")
 
-# The link test (DESIGN.md section 8.5). One binary contains the compat
+# The link test. One binary contains the compat
 # re2::RE2, real RE2's re2::RE2 and other Rust code. By default ru-re2's C ABI
 # and :other are two static libraries, each with its own copy of std. With
 # --@ru-re2//:rust_runtime=//link:runtime, both are rlibs, as in Envoy, and

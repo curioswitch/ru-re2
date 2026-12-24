@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! The scanner of RE2 syntax outside bracket expressions, after RE2's
 //! `Regexp::Parse` and `ParsePerlFlags` (`re2/parse.cc`), and the writing
 //! of sets.
@@ -5,19 +8,19 @@
 use std::fmt::Write as _;
 
 use crate::set::{self, Ranges};
-use crate::{Error, Rows, escape};
+use crate::{Error, Rules, escape};
 
 /// Rewrites a pattern for the `literal` option: each code point whose
 /// folding changed becomes its folding closure under `fold`, and the rest
 /// is escaped.
-pub(crate) fn literal(pattern: &str, fold: bool) -> (String, Rows) {
+pub(crate) fn literal(pattern: &str, fold: bool) -> (String, Rules) {
     let mut out = String::with_capacity(pattern.len() * 2);
-    let mut rows = Rows::default();
+    let mut rules = Rules::default();
     for c in pattern.chars() {
         let code = u32::from(c);
         if fold && is_fold_changed(code) {
             push_bracket(&mut out, &set::orbit(code));
-            rows.unicode_version = true;
+            rules.unicode_version = true;
         } else if c.is_ascii_alphanumeric() || !c.is_ascii() {
             out.push(c);
         } else if c.is_ascii_graphic() {
@@ -27,22 +30,22 @@ pub(crate) fn literal(pattern: &str, fold: bool) -> (String, Rows) {
             push_char(&mut out, code);
         }
     }
-    (out, rows)
+    (out, rules)
 }
 
 /// Rewrites a pattern in RE2 syntax, with case folding on at the start
 /// when `fold`.
-pub(crate) fn pattern(pattern: &str, fold: bool) -> Result<(String, Rows), Error> {
+pub(crate) fn pattern(pattern: &str, fold: bool) -> Result<(String, Rules), Error> {
     let mut scanner = Scanner {
         pattern,
         at: 0,
         out: String::with_capacity(pattern.len()),
         fold,
         saved_folds: Vec::new(),
-        rows: Rows::default(),
+        rules: Rules::default(),
     };
     scanner.run()?;
-    Ok((scanner.out, scanner.rows))
+    Ok((scanner.out, scanner.rules))
 }
 
 /// Whether `c`'s Unicode 16.0.0 folding orbit differs from its 15.1.0 one.
@@ -60,7 +63,7 @@ pub(crate) struct Scanner<'p> {
     /// The folding in effect at each open parenthesis, which its `)`
     /// restores, as RE2's `DoRightParen` does.
     saved_folds: Vec<bool>,
-    pub(crate) rows: Rows,
+    pub(crate) rules: Rules,
 }
 
 impl Scanner<'_> {
@@ -111,7 +114,7 @@ impl Scanner<'_> {
     fn literal(&mut self, c: u32, start: usize) {
         if self.fold && is_fold_changed(c) {
             push_bracket(&mut self.out, &set::orbit(c));
-            self.rows.unicode_version = true;
+            self.rules.unicode_version = true;
         } else {
             self.out.push_str(&self.pattern[start..self.at]);
         }
@@ -223,7 +226,7 @@ impl Scanner<'_> {
                     open = false;
                 }
                 push_bracket(&mut self.out, &set::orbit(u32::from(c)));
-                self.rows.unicode_version = true;
+                self.rules.unicode_version = true;
             } else {
                 if !open {
                     self.out.push_str("\\Q");
@@ -275,9 +278,9 @@ impl Scanner<'_> {
         // An empty set is `\P{Any}` (or `\p{^Any}`), which is written as
         // `\P{Any}`, the same set to RE2: it is not substituted.
         if name == "C" {
-            self.rows.unassigned_c = true;
+            self.rules.unassigned_c = true;
         } else if !ranges.is_empty() {
-            self.rows.unicode_version = true;
+            self.rules.unicode_version = true;
         }
         Ok(ranges)
     }

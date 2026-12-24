@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 // Tests of the C++ wrapper's own code that RE2's tests do not cover. Unless
 // noted, RE2 gives the same results, apart from the prefix that Abseil adds to
 // log messages.

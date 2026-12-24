@@ -1,3 +1,8 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
+// Includes work from:
+//
 // Copyright 2003-2009 The RE2 Authors.  All Rights Reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
@@ -102,7 +107,7 @@ class RE2 {
 
   // Estimated instruction counts for forward and reverse searches.
   // Near a size limit, an estimate can fall on the opposite side of
-  // the threshold from RE2's exact count (DESIGN.md, row 4).
+  // the threshold from RE2's exact count.
   int ProgramSize() const;
   int ReverseProgramSize() const;
 

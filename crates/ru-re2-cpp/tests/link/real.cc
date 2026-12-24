@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 // Real RE2's re2::RE2, used by the link test (main.cc).
 
 #include "re2/re2.h"

@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Search strings for the longest match at the leftmost position.
 //!
 //! [`crate::Regex`] prefers earlier alternatives and respects lazy

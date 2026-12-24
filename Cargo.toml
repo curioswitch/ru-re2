@@ -16,7 +16,7 @@ once_cell = { version = "1.21.4", default-features = false }
 pkg-config = "0.3.32"
 pyo3 = { version = "0.30.1", features = ["abi3-py311"] }
 # `Config` in src/compile.rs copies regex's private builder settings. Check
-# them when upgrading (DESIGN.md §13).
+# them when upgrading.
 regex = { version = "1.13.1", default-features = false }
 sha2 = "0.11.1"
 

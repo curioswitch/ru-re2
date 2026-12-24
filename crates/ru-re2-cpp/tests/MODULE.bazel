@@ -1,4 +1,7 @@
-# Upstream RE2 and link tests under Bazel (DESIGN.md sections 10.3 and 8.5). This
+# Copyright (c) CurioSwitch (oss@curioswitch.org)
+# SPDX-License-Identifier: MIT
+
+# Upstream RE2 and link tests under Bazel. This
 # module acts as a consumer that swaps RE2 for ru-re2 (README.md) and brings
 # its own, newer rules_rust. Run it with `cargo make bazel` from the
 # repository root.

@@ -1,0 +1,36 @@
+# License headers, checked and added by HawkEye (https://github.com/fast/hawkeye).
+
+[header]
+text = """
+Copyright (c) CurioSwitch (oss@curioswitch.org)
+SPDX-License-Identifier: MIT
+"""
+# HawkEye may replace only comments with both words, so never upstream notices.
+keywords = ["curioswitch", "SPDX-"]
+
+[files]
+includes = [
+  "**/*.awk",
+  "**/*.bazel",
+  "**/*.bzl",
+  "**/*.cc",
+  "**/*.cmake",
+  "**/*.go",
+  "**/*.h",
+  "**/*.inc",
+  "**/*.py",
+  "**/*.pyi",
+  "**/*.rs",
+  "**/*.s",
+  "**/*.sh",
+  "**/CMakeLists.txt",
+]
+
+# File types that HawkEye does not know, or writes with block comments.
+[[rules]]
+extensions = ["cc", "go", "h", "inc", "s"]
+style_out = "doubleslash"
+
+[[rules]]
+extensions = ["awk", "bazel", "bzl", "cmake"]
+style_out = "script"

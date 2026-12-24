@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! `Regex` and its search, split and replacement methods.
 
 use alloc::borrow::Cow;

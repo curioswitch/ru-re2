@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Check sets of up to eight patterns under all three anchoring modes.
 //! Compare the index or error from each insertion, the compilation result
 //! and the sorted indices of matching patterns. Run the same checks through
@@ -119,7 +122,7 @@ macro_rules! build {
     }};
 }
 
-/// Compares the sets of `context`'s patterns. `unicodes` are the rows 1 and 2
+/// Compares the sets of `context`'s patterns. `unicodes` are the Unicode 16
 /// oracles for the patterns, `gos` are Go's regexps for them, and `singles`
 /// are the patterns that RE2 compiled alone.
 fn check(
@@ -141,7 +144,7 @@ fn check(
         .filter_map(|(at, added)| added.is_ok().then_some(at))
         .collect();
     let compiled = re2.compile();
-    // Row 16: valid UTF-8 has no loose sequence, so only the bytes type can
+    // Valid UTF-8 has no loose sequence, so only the bytes type can
     // have a masked text.
     let latin1 = context.options.latin1;
     let masked = (!latin1)
@@ -225,7 +228,7 @@ fn check(
 /// Compares the C ABI's set with RE2's, which added `added`. It checks each
 /// add as the `build!` macro does. If RE2's set did not run out of memory,
 /// it also compares the matches as [`compare`] does. `expected` is RE2's
-/// result on the text of its context, which is the masked text of row 16, as
+/// result on the text of its context, which is the masked text, as
 /// for the `bytes` type. The C++ wrapper's set must give exactly the C ABI
 /// set's results.
 fn check_capi(
@@ -277,15 +280,14 @@ fn check_capi(
 }
 
 /// Fails unless the build error `built` is acceptable for a set that RE2
-/// builds. It is acceptable only if it comes from one of `regex`'s limits
-/// (row 3).
+/// builds. It is acceptable only if it comes from one of `regex`'s limits.
 fn built_explained(context: &Context<'_>, built: &str, haystack: &str) {
     if !differences::limits(Ok(()), Err(built)) {
         context.disagree(&format!("build ({haystack})"), &Ok::<(), ()>(()), &built);
     }
 }
 
-/// Checks row 16's prediction for a set (see `compare::loose_utf8_text`).
+/// Checks the `loose_utf8` prediction for a set (see `compare::loose_utf8_text`).
 /// Ours (`set`) must match the same patterns in the real text and the masked
 /// text. RE2's set (`re2`) matched `expected` in the masked text. It may
 /// differ in the real text only for patterns whose match there, taken alone,
@@ -326,8 +328,8 @@ fn loose_utf8_set(
 
 /// Compares what one set type built and matched (`found`) with RE2's
 /// (`expected`). Set index `index` is the pattern at `members[index]`.
-/// `singles` are the patterns compiled alone, `unicodes` are their rows 1 and
-/// 2 oracles, and `gos` are Go's regexps for them.
+/// `singles` are the patterns compiled alone, `unicodes` are their Unicode
+/// 16 oracles, and `gos` are Go's regexps for them.
 fn compare(
     context: &Context<'_>,
     (unicodes, gos): (&[Unicode16<'_>], &[Go<'_>]),
@@ -384,15 +386,15 @@ fn compare(
 /// where RE2's set did not, or the reverse. The set is of the `&str` type if
 /// `string` is true, and of the `bytes` type otherwise. The judgment uses the
 /// pattern alone, which RE2 compiled as `single`, searched anchored as the
-/// set is. `unicode` is the rows 1 and 2 oracle for the pattern, and `go` is
+/// set is. `unicode` is the Unicode 16 oracle for the pattern, and `go` is
 /// Go's regexp for it. The difference is acceptable if any of these hold:
 ///
 /// - Go's search matches as ru-re2's set did.
-/// - Rows 1 and 2 explain it, because RE2 with the pattern's rewrite matches
+/// - The Unicode rules explain it, because RE2 with the pattern's rewrite matches
 ///   as ru-re2's set did.
-/// - Row 15 explains it (see `Subject::explains_match`).
+/// - `str_char_boundary` explains it (see `Subject::explains_match`).
 ///
-/// Row 19 (`nullable_loop_priority`) changes which match RE2 reports and
+/// `nullable_loop_priority` changes which match RE2 reports and
 /// never whether there is one, so it explains no set's answer.
 fn alone_explains(
     context: &Context<'_>,

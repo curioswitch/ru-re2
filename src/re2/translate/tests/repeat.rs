@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! A repetition operator applied to an atom that already has one. RE2
 //! accepts this when a flag group separates them, as in `a*(?i)*`. Each
 //! operator wraps the atom and its earlier operators in `(?:…)`.

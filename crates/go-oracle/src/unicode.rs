@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Inspect Go's case folding when comparing Unicode versions.
 //! Go 1.27 uses Unicode 17.0.0. See [`version`](crate::version) for the
 //! versions linked into this build.

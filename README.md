@@ -6,6 +6,7 @@ regex engine - that is left to the venerable [`regex`](https://github.com/rust-l
 that is the de-facto standard for Rust code. This library works by translating RE2
 syntax into a form that evaluates correctly with `regex`. While the syntax of `regex` is quite similar
 to RE2, there are enough differences that keep our translation logic significant, though not massive.
+You can see the list of translations in [DESIGN.md](./DESIGN.md#translations).
 
 Use it when a schema, configuration format or API requires RE2 syntax, for example when
 supporting [CEL](https://cel.dev/).
@@ -177,7 +178,7 @@ cargo run -p ru-re2-swap -- <workspace> .
 It appends the local overrides and a dependency on `ru-re2` to the
 workspace's `MODULE.bazel`, and checks the module graph. Then run Bazel in
 the workspace as usual. It rejects overrides from a different checkout. CI
-uses this tool to [test Envoy and cel-cpp](DESIGN.md#84-compatibility-headers).
+uses this tool to test Envoy and cel-cpp.
 
 #### Sharing the Rust runtime
 

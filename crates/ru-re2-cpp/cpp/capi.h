@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 // Private ABI between the Rust and C++ parts of ru-re2-cpp. Build both
 // sides from the same revision.
 //
@@ -44,7 +47,7 @@ struct ru_re2_internal_options {
   bool literal;
   bool never_nl;
   bool dot_nl;
-  bool never_capture;  // named groups too (row 14)
+  bool never_capture;  // named groups too
   bool case_sensitive;
   // These have an effect only with posix_syntax.
   bool perl_classes;
@@ -112,8 +115,8 @@ int32_t ru_re2_internal_num_captures(const ru_re2_internal_regex* regex);
 const char* ru_re2_internal_group_name(const ru_re2_internal_regex* regex,
                                        int32_t index, size_t* len);
 
-// RE2::ProgramSize and RE2::ReverseProgramSize. The sizes are estimates
-// (row 4), computed on each call. Both return -1 for an invalid regex.
+// RE2::ProgramSize and RE2::ReverseProgramSize. The sizes are estimates,
+// computed on each call. Both return -1 for an invalid regex.
 int32_t ru_re2_internal_program_size(const ru_re2_internal_regex* regex);
 int32_t ru_re2_internal_reverse_program_size(
     const ru_re2_internal_regex* regex);

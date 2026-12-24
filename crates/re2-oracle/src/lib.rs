@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Run the pinned RE2 release to check fuzz results.
 //!
 //! Enable `sources` to download the RE2 source tree and expose its path as

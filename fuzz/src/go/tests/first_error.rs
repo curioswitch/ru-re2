@@ -1,8 +1,11 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Check error precedence. A later construct that only Go rejects must
 //! never hide an earlier error reported by RE2.
 
 use crate::differences::ANY_BYTE;
-use crate::go::{Go, go_verdict_row, re2_rejects_before, verdict_accepted};
+use crate::go::{Go, go_verdict_rule, re2_rejects_before, verdict_accepted};
 use crate::input::Options;
 use re2_oracle::Regex as Re2;
 
@@ -13,9 +16,9 @@ fn re2_verdict(pattern: &str) -> Result<(), String> {
 }
 
 /// A ru-re2 that took up Go's loose `\p` names would give Go's error for
-/// the row's construct after one, as Go does. RE2 rejects the name first.
+/// the rule's construct after one, as Go does. RE2 rejects the name first.
 #[test]
-fn earlier_re2_error_is_not_a_row() {
+fn earlier_re2_error_is_not_a_rule() {
     let options = Options::default();
     for pattern in [
         r"\p{greek}(?P<é>a)",
@@ -32,7 +35,7 @@ fn earlier_re2_error_is_not_a_row() {
         assert!(re2.is_err(), "{pattern}");
         let re2 = re2.as_ref().map_err(String::as_str).copied();
         assert_eq!(
-            go_verdict_row(pattern, &options, re2, buggy),
+            go_verdict_rule(pattern, &options, re2, buggy),
             None,
             "{pattern}"
         );
@@ -41,18 +44,18 @@ fn earlier_re2_error_is_not_a_row() {
     }
 }
 
-/// The construct is the first error, and the row holds, if RE2's error
+/// The construct is the first error, and the rule holds, if RE2's error
 /// comes after the construct or is one that RE2 finds only at the end.
 #[test]
-fn later_re2_error_keeps_the_row() {
+fn later_re2_error_keeps_the_rule() {
     let options = Options::default();
-    for (pattern, row) in [
-        (r"(?P<é>a)\p{greek}", 6),
-        (r"(?P<é>a)**", 6),
-        (r"\C\pl", 12),
-        (r"(\C", 12),
-        (r"a{1000000000}\p{greek}", 20),
-        (r"(a{1000000000}", 20),
+    for (pattern, rule) in [
+        (r"(?P<é>a)\p{greek}", "capture_names"),
+        (r"(?P<é>a)**", "capture_names"),
+        (r"\C\pl", "rejects_any_byte"),
+        (r"(\C", "rejects_any_byte"),
+        (r"a{1000000000}\p{greek}", "repeat_count_overflow"),
+        (r"(a{1000000000}", "repeat_count_overflow"),
     ] {
         let re2 = re2_verdict(pattern);
         assert!(re2.is_err(), "{pattern}");
@@ -64,8 +67,8 @@ fn later_re2_error_keeps_the_row() {
         assert_eq!(ours, go, "{pattern}");
         let ours = ours.as_ref().map_err(String::as_str).copied();
         assert_eq!(
-            go_verdict_row(pattern, &options, re2, ours),
-            Some(row),
+            go_verdict_rule(pattern, &options, re2, ours),
+            Some(rule),
             "{pattern}"
         );
         let accepted = verdict_accepted((pattern, &options), re2, ours, || go.clone());

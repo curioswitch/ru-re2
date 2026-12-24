@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! `regex::RegexSet` and `regex::SetMatches`.
 
 use std::iter::FusedIterator;

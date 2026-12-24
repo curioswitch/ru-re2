@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Build the public byte matcher and the bindings' range matcher from the
 //! same options. Tests use [`Pair`] to check that the two agree on the same
 //! input. Ordinary methods such as `find` use the public matcher through

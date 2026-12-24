@@ -23,7 +23,7 @@ ru-re2-cpp = { path = "../crates/ru-re2-cpp", optional = true }
 re2-unicode16 = { path = "../crates/re2-unicode16", optional = true }
 # Use Go as an independent reference when results differ.
 go-oracle = { path = "../crates/go-oracle", optional = true }
-# Locate repetitions that can match the empty string (row 19).
+# Locate repetitions that can match the empty string.
 regex-syntax = { version = "0.8.12", default-features = false, optional = true }
 # Replay the disputed match with markers on nullable loops when Go abstains.
 regex-automata = { version = "0.4.19", default-features = false, features = ["nfa-pikevm", "syntax"], optional = true }

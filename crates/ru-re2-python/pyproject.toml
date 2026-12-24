@@ -197,7 +197,7 @@ ignore = [
   "COM812",
   "COM819",
 
-  "CPY001",  # This repository has no standard copyright header.
+  "CPY001",  # HawkEye checks license headers.
   "TRY003",  # Avoid specifying long messages outside the exception class
   "SLF001",  # Private member accessed
   "ANN401",  # Dynamically typed expressions (typing.Any) are disallowed

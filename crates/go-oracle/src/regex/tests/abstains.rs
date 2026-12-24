@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Tests of verdicts, of abstentions, of cases where ru-re2 gives Go's answer
 //! and not RE2's, of the pinned Go version, and of thread safety.
 
@@ -94,7 +97,7 @@ fn both_answers_on_the_cut_text() {
 #[test]
 fn nullable_loop_priority() {
     // The cases in tests/integration/nullable.rs. Go's answer is
-    // the one ru-re2 gives, and RE2's differs (DESIGN.md row 19).
+    // the one ru-re2 gives, and RE2's differs.
     let expected = Some(vec![s(0..0), s(0..0)]);
     search(
         r"((?:^*|a*)*)",

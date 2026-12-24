@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! The match iterator that `finditer`, `findall`, `split` and `sub` share.
 
 use std::cmp::Reverse;

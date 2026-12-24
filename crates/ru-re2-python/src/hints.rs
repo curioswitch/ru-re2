@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Type hints for `PyO3` introspection. Borrow the original objects so the
 //! bindings can keep accepting buffers and defer parsing replacements.
 

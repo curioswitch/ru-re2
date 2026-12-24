@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Translation of RE2 options, classes and capture groups.
 
 use super::{Error, ErrorCode, Options, translate};

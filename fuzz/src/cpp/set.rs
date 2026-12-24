@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Call the C++ wrapper's `RE2::Set`.
 
 use std::ffi::{c_char, c_void};

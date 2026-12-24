@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! `regex::bytes::RegexSet` and `regex::bytes::SetMatches`.
 
 use std::iter::FusedIterator;

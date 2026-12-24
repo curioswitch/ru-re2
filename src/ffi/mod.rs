@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! RE2 compatibility for ru-re2's C++ and Python bindings, and others.
 //!
 //! The bindings use [`compile`] to build an [`Engine`] for range searches
@@ -159,8 +162,7 @@ impl Error {
     /// The message is the same as in the Rust API, with two exceptions:
     ///
     /// - `missing )` and `unexpected )` end with the pattern as given, as in
-    ///   RE2. This differs from the parsed text for Latin-1 (DESIGN.md
-    ///   row 26).
+    ///   RE2. This differs from the parsed text for Latin-1.
     /// - `regex`'s size limit error has RE2's message.
     fn new(error: error::Error, pattern: &[u8]) -> Self {
         let code = error.re2_code();
@@ -212,8 +214,7 @@ impl Error {
 
 /// Reads `pattern` as ru-re2 sees it. Under Latin-1, each byte is one
 /// character, as in RE2. Otherwise the bytes must be valid UTF-8, or this
-/// returns `ErrorBadUTF8`, even if RE2 would find another error first
-/// (DESIGN.md row 27).
+/// returns `ErrorBadUTF8`, even if RE2 would find another error first.
 fn read(pattern: &[u8], latin1: bool) -> Result<Cow<'_, str>, Error> {
     if latin1 && !pattern.is_ascii() {
         return Ok(pattern.iter().map(|&byte| char::from(byte)).collect());

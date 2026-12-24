@@ -1,11 +1,16 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
+// Includes work from:
+//
+// Copyright 2006 The RE2 Authors.  All Rights Reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+
 //! How patterns match, for each kind of syntax: where the ranges of a class
 //! end, the text of a literal and the structure of anything else. Many of the
 //! patterns come from RE2's `re2/testing/parse_test.cc`, which compares parse
 //! trees that ru-re2 does not have. `parse_test.rs` is the port of that file.
-
-// Copyright 2006 The RE2 Authors.  All Rights Reserved.
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file.
 
 use ru_re2::__re2::{self, Encoding, ErrorCode, Options};
 use ru_re2::{Regex, escape};
@@ -526,7 +531,7 @@ fn malformed_utf8() {
         b"\xC3",
         b"\xE2\x82",
         b"\xF0\x9F\x92",
-        // RE2 accepts a surrogate (DESIGN.md row 17).
+        // RE2 accepts a surrogate.
         b"\xED\xA0\x80",
         b"a\\ \xFF",
     ] {

@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! The private C ABI for building and searching pattern sets.
 
 use std::ffi::c_char;

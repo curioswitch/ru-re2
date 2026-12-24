@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Translate RE2 replacement templates for the Rust regex engine.
 
 use alloc::borrow::Cow;

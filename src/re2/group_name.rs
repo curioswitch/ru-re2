@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Spell capture names so that `regex` accepts them.
 //!
 //! Unlike RE2, `regex` rejects a name that starts with a digit and a name

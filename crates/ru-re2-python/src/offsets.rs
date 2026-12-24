@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Convert between UTF-8 byte offsets, which the matcher uses, and character
 //! offsets, which Python uses for a `str`.
 
@@ -11,8 +14,8 @@ impl Position {
     /// Moves to the byte offset `byte` and returns its character offset,
     /// counting only the characters in between.
     ///
-    /// In Latin-1 a match end or a group offset can be inside a character
-    /// (DESIGN.md row 15). Such an offset moves to the character's end.
+    /// In Latin-1 a match end or a group offset can be inside a character.
+    /// Such an offset moves to the character's end.
     pub fn seek(&mut self, utf8: &str, byte: usize) -> usize {
         let byte = utf8.ceil_char_boundary(byte);
         if byte >= self.byte {

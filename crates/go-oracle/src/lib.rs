@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Use Go's `regexp` package as a second reference for differential tests.
 //!
 //! Enable the `go` feature to build the wrapper in `go/` as a C archive

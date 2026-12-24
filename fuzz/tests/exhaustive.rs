@@ -1,3 +1,12 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
+// Includes work from:
+//
+// Copyright 2008 The RE2 Authors.  All Rights Reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+
 //! Port of RE2's exhaustive tests (`re2/testing/exhaustive*_test.cc`), their
 //! generators (`regexp_generator.cc`, `string_generator.cc`) and the modes and
 //! searches of `tester.cc`. Every generated pattern runs on every generated
@@ -8,10 +17,6 @@
 //! This port runs each pattern without the wrapper, as RE2 does, and with it.
 //!
 //! Run with `cargo make test-exhaustive`.
-
-// Copyright 2008 The RE2 Authors.  All Rights Reserved.
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file.
 
 #[path = "exhaustive/random.rs"]
 mod random;
@@ -218,7 +223,7 @@ fn check(pattern: &str, texts: &[String]) {
 }
 
 fn check_mode(flags: &str, pattern: &str, options: &Options, texts: &[String]) {
-    // DESIGN.md row 15: only a bare `\B` matches inside a character.
+    // Only a bare `\B` matches inside a character.
     let inside_character = pattern == r"\B";
     let pattern = &format!("{flags}{pattern}");
     let bytes = build_bytes(pattern, options);

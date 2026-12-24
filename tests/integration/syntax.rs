@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! RE2 syntax as seen through the string and byte APIs.
 
 use ru_re2::{__re2, Regex, bytes};

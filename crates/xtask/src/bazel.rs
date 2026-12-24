@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Runs RE2's C++ tests and our link test with Bazel. The link test is skipped
 //! on Windows.
 

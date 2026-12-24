@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Expand Unicode classes and case mappings for comparison with RE2.
 //!
 //! The compatibility tests use [`rewrite`] to isolate two differences
@@ -39,9 +42,9 @@ pub struct Options {
     pub literal: bool,
 }
 
-/// The DESIGN.md rows a rewrite may explain.
+/// The rules for known differences that a rewrite applies.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct Rows {
+pub struct Rules {
     /// The rewrite expanded a `C` category escape, such as `\p{C}` or `\PC`.
     pub unassigned_c: bool,
     /// The rewrite expanded another Unicode property or a case mapping
@@ -49,7 +52,7 @@ pub struct Rows {
     pub unicode_version: bool,
 }
 
-impl Rows {
+impl Rules {
     /// Returns `true` if neither Unicode rule applied.
     #[must_use]
     pub fn is_empty(&self) -> bool {
@@ -63,7 +66,7 @@ pub struct Rewritten {
     pub pattern: String,
     /// Expansion of a literal pattern clears `literal`.
     pub options: Options,
-    pub rows: Rows,
+    pub rules: Rules,
     identity: bool,
 }
 
@@ -119,13 +122,13 @@ impl std::error::Error for Error {}
 /// Returns an error if the scanner cannot parse a token. RE2 still
 /// validates the result, including repetition syntax.
 pub fn rewrite(pattern: &str, options: &Options) -> Result<Rewritten, Error> {
-    let (rewritten, rows) = if options.literal {
+    let (rewritten, rules) = if options.literal {
         scan::literal(pattern, options.case_insensitive)
     } else {
         scan::pattern(pattern, options.case_insensitive)?
     };
     let unchanged = rewritten == pattern;
-    if rows.is_empty() || (!options.literal && unchanged) {
+    if rules.is_empty() || (!options.literal && unchanged) {
         return Ok(Rewritten {
             pattern: if unchanged {
                 rewritten
@@ -133,7 +136,7 @@ pub fn rewrite(pattern: &str, options: &Options) -> Result<Rewritten, Error> {
                 pattern.to_owned()
             },
             options: *options,
-            rows,
+            rules,
             identity: true,
         });
     }
@@ -143,7 +146,7 @@ pub fn rewrite(pattern: &str, options: &Options) -> Result<Rewritten, Error> {
             literal: false,
             ..*options
         },
-        rows,
+        rules,
         identity: false,
     })
 }

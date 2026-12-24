@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 use super::{Anchor, Options, Regex};
 
 fn compile(pattern: &str) -> Regex {

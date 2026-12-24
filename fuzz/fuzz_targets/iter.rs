@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Compare `find_iter` and `captures_iter` with the search loop used by
 //! RE2's `GlobalReplace`. Compare complete sequences because a different
 //! match end changes where the next search starts.
@@ -49,7 +52,7 @@ fuzz_target!(|data: &[u8]| {
         return;
     }
     let reference = unicode.regex().unwrap_or(&compiled.re2);
-    // Row 16, `loose_utf8`: compare the bytes type on the masked text.
+    // `loose_utf8`: compare the bytes type on the masked text.
     let masked = loose_utf8_text(&context, &compiled.re2, &*compiled.bytes, &[]);
     let bytes_context = context.with_text(masked.as_deref().unwrap_or(text));
     let expected = re2_matches(reference, bytes_context.text, input.options.latin1);
@@ -69,7 +72,7 @@ fuzz_target!(|data: &[u8]| {
 });
 
 /// Compares one type's iterators with RE2's matches (`expected`). `re2` is
-/// RE2's regex. `unicode` is the rows 1 and 2 oracle
+/// RE2's regex. `unicode` is the Unicode 16 oracle
 /// for the pattern, and `go` is Go's regexp for it.
 fn check(
     context: &Context<'_>,

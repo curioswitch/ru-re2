@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Checks on the output of `bazel mod graph --output=json --verbose`.
 
 use std::collections::BTreeSet;

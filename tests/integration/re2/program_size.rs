@@ -1,6 +1,8 @@
-//! Estimated program sizes, which only have to be close to RE2's (DESIGN.md
-//! §8.3). If a common kind of pattern is estimated badly, add several of
-//! that kind.
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
+//! Estimated program sizes, which only have to be close to RE2's. If a
+//! common kind of pattern is estimated badly, add several of that kind.
 
 use ru_re2::__re2::{Encoding, Options, compile};
 

@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Tests every Unicode group RE2 accepts, in six forms, with and without case
 //! folding and `never_nl`, over every code point.
 //!

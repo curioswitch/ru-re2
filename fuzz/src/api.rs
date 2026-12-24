@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Run the same comparisons against string and byte matchers, for the
 //! leftmost-first and the leftmost-longest match.
 //! Callers must provide valid UTF-8 when testing the string API.

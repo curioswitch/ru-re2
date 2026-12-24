@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Run the public Python APIs in one interpreter. Only Rust is instrumented.
 //! Register our linked extension before importing `ru_re2` so a wheel or a
 //! local maturin build cannot take its place.
@@ -46,8 +49,9 @@ fuzz_target!(|data: &[u8]| {
         });
         return;
     };
-    // Keep both modules on the same text, outside row 16's malformed
-    // sequences. The native search target also checks the original text.
+    // Keep both modules on the same text, without the malformed
+    // sequences that only RE2 matches. The native search target also checks
+    // the original text.
     let masked = if input.options.latin1 {
         None
     } else {
@@ -76,8 +80,8 @@ fuzz_target!(|data: &[u8]| {
     });
 });
 
-/// Row 19's replay of one search, in byte offsets. It returns the groups only
-/// if a nullable loop took part.
+/// The nullable loop replay of one search, in byte offsets. It returns the
+/// groups only if a nullable loop took part.
 #[pyclass(unsendable)]
 struct Replay {
     witness: LoopWitness,
@@ -153,7 +157,7 @@ fn check<'py>(
         Anchor::Both => "fullmatch",
     };
     let range = input.range(len);
-    // Go isn't linked into this target, so row 19 needs the replay.
+    // Go isn't linked into this target, so a nullable loop needs the replay.
     let replay =
         differences::nullable_loop_priority(pattern, &opts, input.anchor).map(|witness| Replay {
             witness,

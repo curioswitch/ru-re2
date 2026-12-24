@@ -1,3 +1,11 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
+// Includes work from:
+//
+// Copyright (c) 2014 The Rust Project Developers
+// Licensed under the MIT license that can be found in the NOTICE.txt file.
+
 //! Search arbitrary byte slices with RE2 patterns.
 //!
 //! [`Regex`] and [`RegexSet`] in this module accept `&[u8]` input, even if it

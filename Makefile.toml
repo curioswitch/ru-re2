@@ -25,7 +25,7 @@ dependencies = ["lint", "test", "test-fuzz", "test-cpp", "bazel", "python"]
 
 [tasks.lint]
 description = "Run all linters"
-dependencies = ["lint-rust", "lint-fmt", "lint-doc"]
+dependencies = ["lint-rust", "lint-fmt", "lint-doc", "lint-license"]
 
 [tasks.lint-rust]
 description = "Run clippy (the Python extension is linted by the python task)"
@@ -58,10 +58,21 @@ cargo doc --locked --no-deps -p ru-re2 -p ru-re2-cpp
 cargo doc --locked --no-deps -p ru-re2 -p ru-re2-cpp --document-private-items
 '''
 
+[tasks.lint-license]
+description = "Check license headers (needs hawkeye)"
+command = "hawkeye"
+args = ["check", "--fail-on-unknown"]
+
 [tasks.format]
-description = "Format Rust code"
+description = "Format Rust code and add missing license headers"
+dependencies = ["format-license"]
 command = "cargo"
 args = ["fmt", "--all"]
+
+[tasks.format-license]
+description = "Add missing license headers (needs hawkeye)"
+command = "hawkeye"
+args = ["format"]
 
 [tasks.test]
 description = "Run tests"

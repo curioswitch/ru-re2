@@ -1,9 +1,12 @@
-# ru-re2 for Bazel (DESIGN.md section 8.5). It provides two C++ targets on top
+# Copyright (c) CurioSwitch (oss@curioswitch.org)
+# SPDX-License-Identifier: MIT
+
+# ru-re2 for Bazel. It provides two C++ targets on top
 # of the C ABI in crates/ru-re2-cpp:
 # - //:ru_re2 (ru_re2/re2.h, namespace ru_re2)
 # - //:re2_compat (re2/re2.h, namespace re2::ru_re2_v0)
-# The module re2 in crates/ru-re2-cpp/compat/bazel swaps RE2 for re2_compat
-# (section 8.4). The tests are the module in crates/ru-re2-cpp/tests.
+# The module re2 in crates/ru-re2-cpp/compat/bazel swaps RE2 for re2_compat.
+# The tests are the module in crates/ru-re2-cpp/tests.
 
 module(name = "ru-re2", version = "0.1.0")
 

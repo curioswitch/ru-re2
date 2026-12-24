@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Regression tests for rewrites that changed how RE2 reads a pattern:
 //!
 //! - An empty `\Q\E` dropped before a repetition.
@@ -110,11 +113,11 @@ fn empty_set_is_kept() {
     ] {
         let rewritten = agree(pattern, options, expected, &texts);
         assert_eq!(rewritten.is_identity(), identity, "{pattern:?}");
-        assert!(identity || rewritten.rows.unicode_version, "{pattern:?}");
+        assert!(identity || rewritten.rules.unicode_version, "{pattern:?}");
     }
     for pattern in [r"[\P{Any}]", r"\P{Any}", r"[^\p{^Any}]", r"[\PC\P{Any}]"] {
         let rewritten = rewrite(pattern, &FOLD).expect("rewrites");
-        assert!(!rewritten.rows.unicode_version, "{pattern:?}");
+        assert!(!rewritten.rules.unicode_version, "{pattern:?}");
     }
 }
 
@@ -183,24 +186,24 @@ fn capture_name_with_new_letter_is_re2_s_error() {
         "(?P<\u{1C89}>x)(\\pL)",
     ] {
         let rewritten = rewrite(pattern, &Options::default()).expect("rewrites");
-        // Only the class makes this row 2.
+        // Only the class makes this `unicode_version`.
         let class = pattern.contains("\\pL");
-        assert_eq!(rewritten.rows.unicode_version, class, "{pattern:?}");
+        assert_eq!(rewritten.rules.unicode_version, class, "{pattern:?}");
         re2(pattern, Options::default()).expect_err(pattern);
     }
     let only_name = rewrite("(?P<a\u{1C89}>x)", &Options::default()).expect("rewrites");
     assert!(only_name.is_identity());
-    assert!(only_name.rows.is_empty());
+    assert!(only_name.rules.is_empty());
     for pattern in ["(?P<a\u{19B}>x)", "(?P<a\u{1171E}>x)", "(?P<a\u{2427}>x)"] {
         let rewritten = rewrite(pattern, &FOLD).expect("rewrites");
-        assert!(rewritten.rows.is_empty(), "{pattern:?}");
+        assert!(rewritten.rules.is_empty(), "{pattern:?}");
     }
 }
 
 /// For a name with each code point of the Unicode changes and their
-/// neighbours, the rewrite is the original with no row.
+/// neighbours, the rewrite is the original with no rule.
 #[test]
-fn capture_names_with_changed_code_points_are_no_row() {
+fn capture_names_with_changed_code_points_are_no_rule() {
     let points = re2_unicode16::unicode_changes().flat_map(|range| {
         let (lo, hi) = (range.start().saturating_sub(1), range.end() + 1);
         lo..=hi
@@ -209,6 +212,6 @@ fn capture_names_with_changed_code_points_are_no_row() {
         let pattern = format!("(?P<a{c}>x)");
         let rewritten = rewrite(&pattern, &Options::default()).expect("rewrites");
         assert!(rewritten.is_identity(), "{pattern:?}");
-        assert!(rewritten.rows.is_empty(), "{pattern:?}");
+        assert!(rewritten.rules.is_empty(), "{pattern:?}");
     }
 }

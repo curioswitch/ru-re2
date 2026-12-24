@@ -1,3 +1,6 @@
+# Copyright (c) CurioSwitch (oss@curioswitch.org)
+# SPDX-License-Identifier: MIT
+
 """Character offsets in UTF-8 text."""
 
 from __future__ import annotations

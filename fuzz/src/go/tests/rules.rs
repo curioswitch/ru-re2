@@ -1,10 +1,13 @@
-//! Go's verdict counts only where a row of DESIGN.md documents the
-//! difference from RE2. Without a row, a ru-re2 that takes up syntax that Go
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
+//! Go's verdict counts only where a rule documents the
+//! difference from RE2. Without a rule, a ru-re2 that takes up syntax that Go
 //! accepts and RE2 rejects, or rejects syntax that RE2 accepts, fails.
 
 use super::compiles;
 use crate::differences::{ANY_BYTE, RE2_TOO_LARGE};
-use crate::go::{Go, go_verdict_row, undocumented, verdict_accepted};
+use crate::go::{Go, go_verdict_rule, undocumented, verdict_accepted};
 use crate::input::{Anchor, Options};
 use crate::oracle::re2_options;
 use re2_oracle::Regex as Re2;
@@ -36,7 +39,7 @@ const LOOSE_NAMES: [&str; 20] = [
 ];
 
 #[test]
-fn go_only_syntax_needs_a_row() {
+fn go_only_syntax_needs_a_rule() {
     let options = Options::default();
     for pattern in LOOSE_NAMES {
         let re2 = Re2::new(pattern).expect_err(pattern);
@@ -54,8 +57,8 @@ fn go_only_syntax_needs_a_row() {
         );
         assert!(!compiles(pattern, options), "{pattern}");
         // A ru-re2 that accepted the name as Go does would agree with Go.
-        // No row documents that, so it is not accepted.
-        assert_eq!(go_verdict_row(pattern, &options, re2, Ok(())), None);
+        // No rule documents that, so it is not accepted.
+        assert_eq!(go_verdict_rule(pattern, &options, re2, Ok(())), None);
         let accepted = verdict_accepted((pattern, &options), re2, Ok(()), || go.clone());
         assert!(!accepted, "{pattern}");
         assert_ne!(undocumented(Ok(()), &go), "");
@@ -66,14 +69,14 @@ fn go_only_syntax_needs_a_row() {
 fn compilation_differences_checked_against_go() {
     let options = Options::default();
     let too_large = r"\pL{1000}\C";
-    for (pattern, row) in [
-        (r"\C", 12),
-        (r"a\C{1000000000}", 12),
-        ("(?P<é>a)", 6),
-        ("(?<aé>a)(?P<n>b)", 6),
-        ("a{1000000000}", 20),
-        ("a{2,1000000000}?", 20),
-        (too_large, 3),
+    for (pattern, rule) in [
+        (r"\C", "rejects_any_byte"),
+        (r"a\C{1000000000}", "rejects_any_byte"),
+        ("(?P<é>a)", "capture_names"),
+        ("(?<aé>a)(?P<n>b)", "capture_names"),
+        ("a{1000000000}", "repeat_count_overflow"),
+        ("a{2,1000000000}?", "repeat_count_overflow"),
+        (too_large, "limits"),
     ] {
         let re2 = Re2::new(pattern).map(drop);
         let re2 = re2.as_ref().map_err(re2_oracle::Error::message);
@@ -83,8 +86,8 @@ fn compilation_differences_checked_against_go() {
         assert_ne!(re2.copied(), Err(ours.as_str()), "{pattern}");
         let ours = Err(ours.as_str());
         assert_eq!(
-            go_verdict_row(pattern, &options, re2.copied(), ours),
-            Some(row)
+            go_verdict_rule(pattern, &options, re2.copied(), ours),
+            Some(rule)
         );
         let accepted = verdict_accepted((pattern, &options), re2.copied(), ours, || go.clone());
         assert!(accepted, "{pattern}");
@@ -97,13 +100,13 @@ fn compilation_differences_checked_against_go() {
         Err(RE2_TOO_LARGE.to_owned())
     );
     // The same errors are not documented where the pattern has nothing of
-    // the row's kind, or under `literal`, which has no syntax.
+    // the rule's kind, or under `literal`, which has no syntax.
     let literal = Options {
         literal: true,
         ..Options::default()
     };
     let none =
-        |pattern, options: &Options, ours| go_verdict_row(pattern, options, Ok(()), Err(ours));
+        |pattern, options: &Options, ours| go_verdict_rule(pattern, options, Ok(()), Err(ours));
     assert_eq!(none(r"\Q\C\E", &options, ANY_BYTE), None);
     assert_eq!(none(r"\C", &literal, ANY_BYTE), None);
     let named = "invalid named capture group: (?P<a>";
@@ -150,7 +153,7 @@ fn posix_syntax_accepts_only_the_exact_overflow_error() {
     assert!(verdict_accepted((&large, &posix), re2, Err(&ours), || Ok(
         ()
     )));
-    // Both report an earlier error, and the row does not excuse another one.
+    // Both report an earlier error, and the rule does not excuse another one.
     let pattern = r"\d{1000000000}";
     let re2 = Re2::with_options(pattern.as_bytes(), &re2_options(&posix));
     let re2 = re2.expect_err(pattern);
@@ -181,7 +184,7 @@ fn go_does_not_judge_posix_or_longest_searches() {
 fn latin1_any_byte_before_go_verdict() {
     // Found by the `search` target. In Latin-1, RE2 and ru-re2 read `\C` as
     // any byte, which Go rejects. Go therefore reads a `.` there, and its
-    // verdict is on the count after it (row 20).
+    // verdict is on the count after it.
     let latin1 = Options {
         latin1: true,
         ..Options::default()

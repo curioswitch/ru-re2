@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 // Package main exposes Go's regexp package through a C interface.
 // The Rust build links it as a C archive.
 //

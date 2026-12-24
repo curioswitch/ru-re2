@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! The C ABI, called from Rust as the C++ wrapper calls it.
 
 use std::ffi::c_char;
@@ -115,15 +118,15 @@ fn errors() {
     assert_eq!(error(&compile("ab")), (0, String::new(), String::new()));
     let invalid = compile_with(b"\xFF", &Options::default());
     assert_eq!(error(&invalid), (13, "invalid UTF-8".into(), String::new()));
-    // RE2 accepts surrogates in a pattern. ru-re2 requires valid UTF-8 (row 17).
+    // RE2 accepts surrogates in a pattern. ru-re2 requires valid UTF-8.
     let surrogate = compile_with(b"\xED\xA0\x80", &Options::default());
     assert_eq!(error(&surrogate).0, 13);
     // It checks that before it parses, so it does not report the `)` as RE2
-    // does (row 27).
+    // does.
     let paren = compile_with(b")\xFF", &Options::default());
     assert_eq!(error(&paren), (13, "invalid UTF-8".into(), String::new()));
     // Exceeding `regex`'s nesting limit gives `ErrorPatternTooLarge` with
-    // `regex`'s message (row 3).
+    // `regex`'s message.
     let nested = compile(&format!("{}a{}", "(".repeat(300), ")".repeat(300)));
     let (code, message, arg) = error(&nested);
     assert_eq!((code, arg.as_str()), (15, ""));
@@ -158,7 +161,7 @@ fn latin1_errors() {
         encoding: 2,
         ..Options::default()
     };
-    // In these two cases RE2 quotes the Latin-1 pattern as given (row 26).
+    // In these two cases RE2 quotes the Latin-1 pattern as given.
     // In the others it quotes the converted pattern.
     let (code, message, arg) = read_error_of(&compile_with(b"(\xE9", &latin1));
     assert_eq!(

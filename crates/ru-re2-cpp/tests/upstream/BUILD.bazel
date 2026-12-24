@@ -1,3 +1,6 @@
+# Copyright (c) CurioSwitch (oss@curioswitch.org)
+# SPDX-License-Identifier: MIT
+
 load("@rules_cc//cc:cc_test.bzl", "cc_test")
 
 # Run the same suite as CMakeLists.txt here against the compat module:

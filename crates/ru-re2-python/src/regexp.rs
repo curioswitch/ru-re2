@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Compiled Python patterns and match objects.
 
 use pyo3::exceptions::PyIndexError;

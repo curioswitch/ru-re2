@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Borrow and slice the Python objects that hold patterns and texts.
 //!
 //! Keep contiguous buffers exported and borrow their bytes only while matching.

@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Options shared by the string and byte builders for regexes and sets.
 //!
 //! Each builder records its settings in [`Options`]. At build time, the

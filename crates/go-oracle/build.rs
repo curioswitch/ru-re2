@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Builds go/ as a C archive with the `go` feature.
 //!
 //! The `GO` environment variable names the go command (default `go`). The

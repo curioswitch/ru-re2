@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! RE2 templates work directly on string and byte regexes.
 
 use ru_re2::{Captures, NoExpand, Regex, Replacer, bytes};

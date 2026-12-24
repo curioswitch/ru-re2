@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Go's errors written as RE2's: the mapping of codes, and the message
 //! formed from Go's code and blamed text.
 

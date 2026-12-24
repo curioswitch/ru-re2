@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Rust implementation of ru-re2's C++ binding.
 //!
 //! This crate exposes the Rust matchers to the C++ wrappers for `RE2` and

@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! RE2's options, alone and in the combinations that interact.
 
 use ru_re2::__re2::{Encoding, Options};
@@ -137,7 +140,7 @@ fn never_capture() {
         ("(a)|(b)", "b", "0-1", "0-1"),
         ("(?s)(.)(.)", "\n\n", "0-2", "0-2"),
         ("(?i)(A)(b)", "aB", "0-2", "0-2"),
-        // RE2 keeps named groups (DESIGN.md row 14).
+        // RE2 keeps named groups.
         ("(?P<n>a)(b)", "ab", "0-2", "0-2"),
     ];
     check_all(&never_capture, &cases);

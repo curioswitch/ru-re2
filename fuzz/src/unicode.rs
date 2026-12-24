@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Select the RE2 pattern used to check Unicode behavior.
 //!
 //! After compilation and size checks, `re2-unicode16` expands properties
@@ -11,7 +14,7 @@
 
 use std::cell::OnceCell;
 
-pub use re2_unicode16::Rows;
+pub use re2_unicode16::Rules;
 
 use crate::go::tables::reads_tables;
 use crate::input::Options;
@@ -23,9 +26,9 @@ use re2_oracle::Regex;
 pub struct Unicode16<'a> {
     pattern: &'a str,
     options: Options,
-    /// The rows the rewrite applies, and the RE2 regex compiled from the
-    /// rewrite, if any row applies.
-    rewrite: OnceCell<(Rows, Option<Regex>)>,
+    /// The rules the rewrite applies, and the RE2 regex compiled from the
+    /// rewrite, if any rule applies.
+    rewrite: OnceCell<(Rules, Option<Regex>)>,
 }
 
 impl<'a> Unicode16<'a> {
@@ -52,15 +55,15 @@ impl<'a> Unicode16<'a> {
         &self.options
     }
 
-    /// Returns the rows that the rewrite applies. This computes the rewrite
+    /// Returns the rules that the rewrite applies. This computes the rewrite
     /// (see [`regex`](Self::regex)).
-    pub fn rows(&self) -> Rows {
+    pub fn rules(&self) -> Rules {
         self.rewrite.get_or_init(|| self.compile()).0
     }
 
     /// Returns the RE2 regex compiled from the rewrite, if the rewrite
-    /// applies row 1 or 2. In that case the rewrite is not the original
-    /// pattern with the original options. Returns `None` when no row
+    /// applies a rule. In that case the rewrite is not the original
+    /// pattern with the original options. Returns `None` when no rule
     /// applies. Then RE2's answer on the original is the only one that
     /// ru-re2 may give.
     ///
@@ -86,11 +89,11 @@ impl<'a> Unicode16<'a> {
         self.rewrite.get_or_init(|| self.compile()).1.as_ref()
     }
 
-    fn compile(&self) -> (Rows, Option<Regex>) {
+    fn compile(&self) -> (Rules, Option<Regex>) {
         // Only Unicode properties or folding can change. In Latin-1 both
         // engines agree throughout the encoding's range.
         if self.options.latin1 || !reads_tables(self.pattern, &self.options) {
-            return (Rows::default(), None);
+            return (Rules::default(), None);
         }
         let options = self.options.into();
         let pattern = self.pattern;
@@ -101,7 +104,7 @@ impl<'a> Unicode16<'a> {
             )
         });
         if rewritten.is_identity() {
-            return (rewritten.rows, None);
+            return (rewritten.rules, None);
         }
         // An expanded literal pattern is not literal. No other option changes.
         let options = Options {
@@ -111,7 +114,7 @@ impl<'a> Unicode16<'a> {
         let compiled = Regex::with_options(rewritten.pattern.as_bytes(), &re2_options(&options));
         let error = match compiled {
             Ok(regex) if regex.program_size() >= 0 && regex.reverse_program_size() >= 0 => {
-                return (rewritten.rows, Some(regex));
+                return (rewritten.rules, Some(regex));
             }
             Ok(_) => "the reverse program does not compile".to_owned(),
             Err(error) => error.message().to_owned(),

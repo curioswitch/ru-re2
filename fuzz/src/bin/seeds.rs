@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Generate seeds from RE2 search cases, API examples and documented
 //! compatibility differences. Include several anchors and option sets,
 //! including Latin-1, POSIX syntax and the leftmost-longest match.
@@ -70,8 +73,8 @@ const API_TEXTS: [&str; 9] = [
     "aaab b",
 ];
 
-/// One example of each difference that a target can reach, in row order,
-/// followed by examples of Go's verdicts that differ from RE2's.
+/// One example of each difference that a target can reach, followed by
+/// examples of Go's verdicts that differ from RE2's.
 fn differences() -> Vec<Case> {
     let never_capture = Options {
         never_capture: true,
@@ -386,8 +389,8 @@ fn main() -> io::Result<()> {
         })
         .collect();
     // A pattern that RE2 does not add shifts the indexes of the patterns
-    // after it. Here `.` is set index 0, and it matches the surrogate, as
-    // row 16 says.
+    // after it. Here `.` is set index 0, and it matches the surrogate in
+    // RE2.
     let patterns: [&[u8]; 2] = [br"\L", b"."];
     set.push(encode_set(Options::default(), &patterns, b"\xED\xA0\x80"));
     write_target(&dir, "search", &search)?;

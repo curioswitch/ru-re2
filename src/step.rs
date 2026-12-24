@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! How the iterators over bytes move past an empty match.
 
 /// Drops the empty matches that `regex` finds only because its iterators over

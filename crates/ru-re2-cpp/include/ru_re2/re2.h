@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 // Use ru_re2::RE2 with std::string_view and no Abseil dependency.
 // Link the CMake target ru_re2::ru_re2. For code that uses re2::RE2,
 // include the compatibility header re2/re2.h instead.

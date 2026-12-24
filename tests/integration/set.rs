@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Set construction, options and incremental updates.
 
 use ru_re2::__re2::{self, Anchor, set_builder};

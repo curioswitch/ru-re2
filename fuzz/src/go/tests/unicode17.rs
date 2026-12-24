@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Check that the harness ignores Go results that depend on Unicode 17
 //! class membership or case mappings.
 

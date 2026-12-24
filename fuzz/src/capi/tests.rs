@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 use super::Regex;
 use crate::compare::Subject;
 use crate::go::Go;
@@ -35,7 +38,7 @@ fn matches_that_never_part_are_not_explained() {
 
 #[test]
 fn matches_that_part_on_a_known_difference_are_explained() {
-    // Row 19, as `row_19_nullable_pair` pins it. ru-re2 takes the empty match
+    // A nullable loop. ru-re2 takes the empty match
     // at 0, and RE2 takes the `a`.
     assert!(explains_matches(r"((?:^*|a*)*)", b"ab", 2));
 }

@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Shared implementation of `RegexSet` and `RegexSetBuilder`. The crate root and
 //! `bytes` each load this file with their own types and UTF-8 setting.
 

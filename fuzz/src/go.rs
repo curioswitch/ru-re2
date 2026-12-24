@@ -1,6 +1,9 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Use Go's `regexp` to check discrepancies with RE2.
 //!
-//! For compilation, [`go_verdict_row`] restricts which differences Go can
+//! For compilation, [`go_verdict_rule`] restricts which differences Go can
 //! explain. For searches, [`Go`] skips comparisons that depend on unsupported
 //! options, missing context or a different Unicode version.
 //!
@@ -71,10 +74,11 @@ pub fn go_pattern<'p>(pattern: &'p str, options: &Options) -> Cow<'p, str> {
 
 /// Accept the RE2 compilation result, including its error message on
 /// failure. A different result must match Go and have a documented
-/// reason from [`go_verdict_row`].
+/// reason from [`go_verdict_rule`].
 ///
-/// Go does not check `posix_syntax`. Of the rows that depend on its verdict,
-/// only row 20 applies there, and the pattern determines the whole message.
+/// Go does not check `posix_syntax`. Of the rules that depend on its verdict,
+/// only `repeat_count_overflow` applies there, and the pattern determines the
+/// whole message.
 #[must_use]
 pub fn verdict_accepted(
     (pattern, options): (&str, &Options),
@@ -85,35 +89,37 @@ pub fn verdict_accepted(
     if re2 == ours {
         return true;
     }
-    let row = go_verdict_row(pattern, options, re2, ours);
+    let rule = go_verdict_rule(pattern, options, re2, ours);
     if options.posix_syntax {
-        // The row is 3 if RE2 reads the count as text and then runs out of memory.
-        return row.is_some() && ours.err() == first_overflow(pattern).as_deref();
+        // The rule is `limits` if RE2 reads the count as text and then runs
+        // out of memory.
+        return rule.is_some() && ours.err() == first_overflow(pattern).as_deref();
     }
-    row.is_some() && go().as_ref().map_err(String::as_str).copied() == ours
+    rule.is_some() && go().as_ref().map_err(String::as_str).copied() == ours
 }
 
 /// Identifies compilation differences eligible for comparison with Go.
 ///
-/// These include RE2 size failures (row 3), invalid capture names (6),
-/// `\C` escapes (12) and overflowing repeat counts (20).
+/// These include RE2 size failures (`limits`), invalid capture names
+/// (`capture_names`), `\C` escapes (`rejects_any_byte`) and overflowing
+/// repeat counts (`repeat_count_overflow`).
 ///
 /// For syntax errors, [`re2_rejects_before`] checks the preceding text.
 /// For example, RE2 rejects `\p{greek}` before reaching `\C` in
 /// `\p{greek}\C`. Accepting Go's later error would hide that difference.
 #[must_use]
-pub fn go_verdict_row(
+pub fn go_verdict_rule(
     pattern: &str,
     options: &Options,
     re2: Result<(), &str>,
     ours: Result<(), &str>,
-) -> Option<u32> {
+) -> Option<&'static str> {
     if options.latin1 && ours == Err(ANY_BYTE) {
         // Both engines must accept `\C` in Latin-1 mode.
         return None;
     }
     if re2 == Err(RE2_TOO_LARGE) {
-        return Some(3);
+        return Some("limits");
     }
     let Err(ours) = ours else {
         return None;
@@ -121,23 +127,29 @@ pub fn go_verdict_row(
     if options.literal {
         return None;
     }
-    let (row, construct) = if ours == ANY_BYTE {
-        (12, first_any_byte(pattern)?)
+    let (rule, construct) = if ours == ANY_BYTE {
+        ("rejects_any_byte", first_any_byte(pattern)?)
     } else if ours.starts_with("invalid named capture group: ") {
         let name = name_ranges(pattern)
             .into_iter()
             .find(|name| !go_accepts_name(&pattern[name.clone()]))?;
         // The construct starts at the `(` of the group's `(?P<` or `(?<`.
-        (6, pattern[..name.start].rfind('(').unwrap_or(name.start))
+        (
+            "capture_names",
+            pattern[..name.start].rfind('(').unwrap_or(name.start),
+        )
     } else if ours.starts_with("invalid repetition size: ") {
-        (20, *overflowing_repeats(pattern).first()?)
+        (
+            "repeat_count_overflow",
+            *overflowing_repeats(pattern).first()?,
+        )
     } else {
         return None;
     };
-    (!re2_rejects_before(pattern, options, re2, construct)).then_some(row)
+    (!re2_rejects_before(pattern, options, re2, construct)).then_some(rule)
 }
 
-/// Row 20's error for the first overflowing repeat of `pattern`.
+/// The error for the first overflowing repeat of `pattern`.
 fn first_overflow(pattern: &str) -> Option<String> {
     let rest = &pattern[*overflowing_repeats(pattern).first()?..];
     let end = rest.find('}')?;
@@ -166,7 +178,7 @@ pub fn re2_rejects_before(
 #[must_use]
 pub fn undocumented(ours: Result<(), &str>, go: &Result<(), String>) -> &'static str {
     if go.as_ref().map_err(String::as_str).copied() == ours {
-        "\tGo agrees with ours, but no DESIGN.md row documents this (go::go_verdict_row)"
+        "\tGo agrees with ours, but no rule documents this (go::go_verdict_rule)"
     } else {
         ""
     }

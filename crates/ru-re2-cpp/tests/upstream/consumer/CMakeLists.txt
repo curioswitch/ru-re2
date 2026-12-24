@@ -1,3 +1,6 @@
+# Copyright (c) CurioSwitch (oss@curioswitch.org)
+# SPDX-License-Identifier: MIT
+
 # A consumer of the installed packages, using find_package(ru_re2) and
 # find_package(re2) with RE2's version, with both namespaces in one binary.
 # The installed Rust static library must list the same native libraries as in

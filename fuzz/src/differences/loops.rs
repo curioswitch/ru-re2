@@ -1,4 +1,8 @@
-//! Row 19 applies only if a nullable loop participated in the disputed match.
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
+//! `nullable_loop_priority` applies only if a nullable loop participated in
+//! the disputed match.
 
 use std::ops::Range;
 
@@ -27,7 +31,7 @@ pub struct LoopWitness {
     anchor: Anchor,
 }
 
-/// Build a matcher for row 19, if this pattern contains a nullable loop.
+/// Build a matcher for the replay, if this pattern contains a nullable loop.
 /// The extra groups follow all original groups, preserving their numbers.
 #[must_use]
 pub fn nullable_loop_priority(

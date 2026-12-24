@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Capture offsets for ru-re2's bindings.
 //!
 //! The C++ binding borrows the caller's buffer as [`Slots`]. The Python

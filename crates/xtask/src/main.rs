@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Development tasks. Run them with `cargo make`, since they expect to start in
 //! the repository's root directory.
 

@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Decide when Go's Unicode 17 tables could affect a search.
 //!
 //! If the input contains a character whose class membership or case

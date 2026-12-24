@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! The iterator over matches in a byte slice.
 
 use core::iter::FusedIterator;

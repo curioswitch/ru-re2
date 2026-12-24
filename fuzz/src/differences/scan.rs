@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Scans a pattern the way RE2's parser reads it (`re2/parse.cc`). The
 //! filters use it to find tokens outside classes and `\Q...\E`, and to find
 //! capture names ([`name_ranges`]). It parses only what decides where a
@@ -223,7 +226,7 @@ pub(crate) fn go_accepts_name(name: &str) -> bool {
 /// The offsets of the `{` of each `{n}`, `{n,}` and `{n,m}` in `pattern`,
 /// outside classes, `\Q...\E` and capture names, that has a count of
 /// 1,000,000,000 or more. Such a count has ten digits or more and does not
-/// start with `0`. RE2 and Go both fail to read it as a count (row 20): RE2
+/// start with `0`. RE2 and Go both fail to read it as a count: RE2
 /// reads the `{` as a literal and Go rejects it. A count with a leading zero,
 /// or braces that do not close, makes the `{` a literal in both.
 pub(crate) fn overflowing_repeats(pattern: &str) -> Vec<usize> {

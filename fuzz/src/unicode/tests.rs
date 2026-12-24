@@ -1,5 +1,8 @@
-//! Tests rows 1 and 2 through the filters that the targets use. A
-//! disagreement is excused if the rewrite applies a row and ru-re2's answer
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
+//! Tests the Unicode rules through the filters that the targets use. A
+//! disagreement is excused if the rewrite applies a rule and ru-re2's answer
 //! equals RE2's answer on the rewrite for the operation compared. It is not
 //! excused otherwise.
 
@@ -97,7 +100,7 @@ fn explains_match(pattern: &str, text: &str, anchor: Anchor, matched: bool) -> b
 }
 
 #[test]
-fn rewrites_only_where_a_row_applies() {
+fn rewrites_only_where_a_rule_applies() {
     let options = Options::default();
     let rewritten = |pattern, options: &Options| Unicode16::new(pattern, options).regex().is_some();
     assert!(rewritten(r"\pC", &options));
@@ -151,69 +154,69 @@ fn rewrites_keep_the_other_options() {
 #[test]
 fn unassigned_code_points() {
     let options = Options::default();
-    let row = |pattern, text: &str, found: &[(usize, usize)]| {
+    let rule = |pattern, text: &str, found: &[(usize, usize)]| {
         explains(pattern, options, text.as_bytes(), false, found)
             && explains(pattern, options, text.as_bytes(), true, found)
     };
-    // The row's example. Only ru-re2 matches U+0378, which is unassigned.
-    assert!(row(r"\pC", "\u{378}", &[(0, 2)]));
-    assert!(row(r"[^\P{C}]", "a\u{378}", &[(1, 3)]));
+    // Only ru-re2 matches U+0378, which is unassigned.
+    assert!(rule(r"\pC", "\u{378}", &[(0, 2)]));
+    assert!(rule(r"[^\P{C}]", "a\u{378}", &[(1, 3)]));
     // A match that ends before U+0378, in group 0 and group 1.
-    assert!(row(r"\PC*", "a\u{378}", &[(0, 1)]));
-    assert!(row(r"a(\PC*)", "a\u{378}", &[(0, 1), (1, 1)]));
+    assert!(rule(r"\PC*", "a\u{378}", &[(0, 1)]));
+    assert!(rule(r"a(\PC*)", "a\u{378}", &[(0, 1), (1, 1)]));
     // The `search` target found this case in malformed UTF-8.
     let text = b"\xCD\xB8p\x9F\x94\x00";
     assert!(explains(r"\pC", options, text, false, &[(0, 2)]));
     // None of these is RE2's answer on the rewrite: a span past the code
     // point, a span before it, a group that differs, RE2's own answer, or no
     // match.
-    assert!(!row(r"\pC|b", "\u{378}bb", &[(0, 3)]));
-    assert!(!row(r"\pC|b", "\u{378}b", &[(2, 3)]));
-    assert!(!row(r"a(\PC*)", "a\u{378}", &[(0, 1), (1, 0)]));
-    assert!(!row(r"\pC", "\u{378}", &[]));
+    assert!(!rule(r"\pC|b", "\u{378}bb", &[(0, 3)]));
+    assert!(!rule(r"\pC|b", "\u{378}b", &[(2, 3)]));
+    assert!(!rule(r"a(\PC*)", "a\u{378}", &[(0, 1), (1, 0)]));
+    assert!(!rule(r"\pC", "\u{378}", &[]));
     assert!(!explains(r"\pC", options, text, false, &[(5, 6)]));
-    // No C escape and nothing else substituted, so no row applies.
-    assert!(!row(r"[\x00-\x1F]", "\u{378}", &[(0, 2)]));
+    // No C escape and nothing else substituted, so no rule applies.
+    assert!(!rule(r"[\x00-\x1F]", "\u{378}", &[(0, 2)]));
 }
 
 #[test]
 fn unicode_16_classes_and_case_folding() {
     let options = Options::default();
-    let row = |pattern, options: &Options, text: &str, found: &[(usize, usize)]| {
+    let rule = |pattern, options: &Options, text: &str, found: &[(usize, usize)]| {
         explains(pattern, *options, text.as_bytes(), true, found)
     };
-    // The row's examples. U+1C89 is new in Unicode 16.0.0, and so is its
+    // U+1C89 is new in Unicode 16.0.0, and so is its
     // lower case, U+1C8A.
-    assert!(row(r"\pL", &options, "\u{1C89}", &[(0, 3)]));
-    assert!(row(r"(?i)\x{1C89}", &options, "\u{1C8A}", &[(0, 3)]));
-    assert!(row(r"\x{1C89}", &FOLDED, "\u{1C8A}", &[(0, 3)]));
-    assert!(row("(?i:\u{1C8A})", &options, "\u{1C89}", &[(0, 3)]));
+    assert!(rule(r"\pL", &options, "\u{1C89}", &[(0, 3)]));
+    assert!(rule(r"(?i)\x{1C89}", &options, "\u{1C8A}", &[(0, 3)]));
+    assert!(rule(r"\x{1C89}", &FOLDED, "\u{1C8A}", &[(0, 3)]));
+    assert!(rule("(?i:\u{1C8A})", &options, "\u{1C89}", &[(0, 3)]));
     // A match that starts earlier in ru-re2.
-    assert!(row(r"\pL+", &options, "\u{1C89}ab", &[(0, 5)]));
+    assert!(rule(r"\pL+", &options, "\u{1C89}ab", &[(0, 5)]));
     // RE2's own answers, which the rewrite does not give.
-    assert!(!row(r"\pL", &options, "\u{1C89}", &[]));
-    assert!(!row(r"\pL+", &options, "\u{1C89}ab", &[(3, 5)]));
-    assert!(!row(r"(?i)\x{1C89}", &options, "\u{1C8A}", &[]));
-    // Folding is off where the flag ends, so no row applies to `\x{1C89}`.
-    assert!(!row(r"(?i:a)\x{1C89}", &options, "a\u{1C8A}", &[(0, 4)]));
-    assert!(!row(r"(?i)(?-i)\x{1C89}", &options, "\u{1C8A}", &[(0, 3)]));
-    assert!(!row(r"\x{1C89}", &options, "\u{1C8A}", &[(0, 3)]));
-    // A fold that did not change, so no row applies.
-    assert!(!row(r"(?i)k", &options, "x", &[(0, 1)]));
+    assert!(!rule(r"\pL", &options, "\u{1C89}", &[]));
+    assert!(!rule(r"\pL+", &options, "\u{1C89}ab", &[(3, 5)]));
+    assert!(!rule(r"(?i)\x{1C89}", &options, "\u{1C8A}", &[]));
+    // Folding is off where the flag ends, so no rule applies to `\x{1C89}`.
+    assert!(!rule(r"(?i:a)\x{1C89}", &options, "a\u{1C8A}", &[(0, 4)]));
+    assert!(!rule(r"(?i)(?-i)\x{1C89}", &options, "\u{1C8A}", &[(0, 3)]));
+    assert!(!rule(r"\x{1C89}", &options, "\u{1C8A}", &[(0, 3)]));
+    // A fold that did not change, so no rule applies.
+    assert!(!rule(r"(?i)k", &options, "x", &[(0, 1)]));
 }
 
 #[test]
 fn unassigned_code_points_and_utf8_boundaries() {
     let options = Options::default();
     // RE2 on the original matches 1..3. RE2 on the rewrite matches 2..2,
-    // which is inside U+0378. Row 15's prediction from the rewrite is 3..3,
-    // for the `&str` type only.
+    // which is inside U+0378. The `str_char_boundary` prediction from the
+    // rewrite is 3..3, for the `&str` type only.
     let text = "x\u{378}\u{e9}x".as_bytes();
     assert!(explains(r"\PC?\B", options, text, true, &[(3, 3)]));
     assert!(!explains(r"\PC?\B", options, text, false, &[(3, 3)]));
     assert!(explains(r"\PC?\B", options, text, false, &[(2, 2)]));
-    // Row 15's prediction from RE2 on the original is 3..6. That is no
-    // excuse, because ru-re2 means to read U+1C8A as a letter.
+    // The `str_char_boundary` prediction from RE2 on the original is 3..6.
+    // That is no excuse, because ru-re2 means to read U+1C8A as a letter.
     let text = "x\u{e9}\u{1C8A}".as_bytes();
     let re2 = Re2::new(r"\PL?\B").expect("valid");
     let original = on_boundaries(&re2, text, 0..text.len());
@@ -246,7 +249,7 @@ fn bounded_search_on_unicode_rewrite() {
 
 #[test]
 fn iterating() {
-    // Rows 1 and 2: every match is RE2's match on the rewrite.
+    // Every match is RE2's match on the rewrite.
     assert!(explains_iter(
         r"\pC",
         "a\u{378}\u{378}",
@@ -283,14 +286,14 @@ fn iterating() {
         &[(1, 2), (4, 5), (5, 6)]
     ));
     assert!(!explains_iter(r"\pC", text, false, &[(0, 2), (4, 5)]));
-    // Row 2. Both types step over U+1C89, as RE2's loop on the rewrite does.
+    // Both types step over U+1C89, as RE2's loop on the rewrite does.
     let empty = |starts: &[usize]| starts.iter().map(|&at| (at, at)).collect::<Vec<_>>();
     let (every, boundaries) = (empty(&[0, 1, 2, 3, 4]), empty(&[0, 3, 4]));
     for string in [false, true] {
         assert!(!explains_iter(r"\PL*?", "\u{1C89}a", string, &every));
         assert!(explains_iter(r"\PL*?", "\u{1C89}a", string, &boundaries));
     }
-    // No row applies, so not even RE2's own matches are excused.
+    // No rule applies, so not even RE2's own matches are excused.
     assert!(!explains_iter(
         r"[\x00-\x7F]",
         text,
@@ -303,7 +306,7 @@ fn iterating() {
         false,
         &[(2, 3), (3, 4), (4, 5), (5, 6)]
     ));
-    // Rows 1 and 15. RE2's loop on the rewrite stops at 2..2, which is inside
+    // RE2's loop on the rewrite stops at 2..2, which is inside
     // U+0378. The `&str` type steps over it.
     let text = "x\u{378}\u{e9}x";
     let rewrite = Unicode16::new(r"\PC?\B", &Options::default());
@@ -346,7 +349,7 @@ fn set_membership() {
     assert!(!explains_match(r"\pC", "\u{378}a", Anchor::Both, true));
     assert!(explains_match(r"\PL", "\u{1C89}", Anchor::Both, false));
     assert!(!explains_match(r"\PL", "\u{1C89}", Anchor::Both, true));
-    // No row applies, so not even RE2's own answer is excused.
+    // No rule applies, so not even RE2's own answer is excused.
     assert!(!explains_match(
         r"[\x00-\x7F]",
         "\u{378}",
@@ -393,7 +396,7 @@ fn replacing() {
         .regex
         .match_spans(text, 0, text.len(), Re2Anchor::Unanchored);
     assert_eq!(spans, Some(vec![Some(1..3), Some(1..3)]));
-    // No row applies, so the reference is RE2's own regex.
+    // No rule applies, so the reference is RE2's own regex.
     let unicode = Unicode16::new("b", &options);
     let subject = Subject {
         unicode: &unicode,
@@ -404,9 +407,9 @@ fn replacing() {
 
 #[test]
 fn str_reference_never_inside_a_character() {
-    // Row 15 with rows 1 and 2. The `&str` type never reports a position
+    // The `&str` type never reports a position
     // inside a character, so the rewritten pattern alone cannot explain it.
-    // Only the row's prediction from it is.
+    // Only the `str_char_boundary` prediction from it can.
     let options = Options::default();
     let text = "x\u{378}\u{e9}x";
     assert!(!explains(

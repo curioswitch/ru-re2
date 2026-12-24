@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Tests that `regex` errors map to RE2's error codes. The code comes from
 //! the kind of the `regex` error, not from its message, which quotes the
 //! pattern.

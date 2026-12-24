@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Bracket expressions, after RE2's `ParseCharClass` (`re2/parse.cc`).
 
 use crate::groups::{PERL_CLASSES, POSIX_GROUPS};
@@ -70,7 +73,7 @@ impl Scanner<'_> {
             lo
         };
         if self.fold && set::intersects(set::fold_changed(), lo, hi) {
-            self.rows.unicode_version = true;
+            self.rules.unicode_version = true;
             self.inline(&set::fold_closure(&[(lo, hi)]));
             return Ok(());
         }

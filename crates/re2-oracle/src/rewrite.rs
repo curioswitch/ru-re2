@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Validate replacement templates and apply them with RE2.
 
 use std::ffi::c_char;

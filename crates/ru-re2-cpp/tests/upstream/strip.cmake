@@ -1,3 +1,6 @@
+# Copyright (c) CurioSwitch (oss@curioswitch.org)
+# SPDX-License-Identifier: MIT
+
 # Writes OUT, a copy of RE2's re2_test.cc (IN) without #include
 # "re2/regexp.h" and without each TEST that MANIFEST lists. Fails if a listed
 # TEST is missing.

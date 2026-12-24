@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 use std::ffi::{c_char, c_int};
 use std::fmt;
 use std::ops::Range;

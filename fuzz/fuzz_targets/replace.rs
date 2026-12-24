@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Check template validation, replacement counts and output bytes against
 //! RE2's `Replace`, `GlobalReplace` and `Extract`. Exercise the Rust and C++
 //! APIs, including literal dollar signs and numbered captures in callbacks.
@@ -49,7 +52,7 @@ fuzz_target!(|data: &[u8]| {
     }
     let reference = unicode.regex().unwrap_or(&compiled.re2);
     let re2 = (reference, &unicode, &go);
-    // Row 16, `loose_utf8`: compare the bytes type on the masked text.
+    // `loose_utf8`: compare the bytes type on the masked text.
     let masked = loose_utf8_text(&context, &compiled.re2, &*compiled.bytes, &[]);
     let bytes_context = context.with_text(masked.as_deref().unwrap_or(text));
     check(&bytes_context, rewrite, re2, &*compiled.bytes, false);
@@ -218,7 +221,7 @@ fn check_cpp(
         context.disagree("CheckRewriteString (C++)", &checked, &accepted);
     }
     if max_submatch(rewrite) > capi.groups() {
-        // RE2 may have more groups (row 14), so it can accept the rewrite.
+        // RE2 may have more groups, so it can accept the rewrite.
         let found = (
             cpp.replace(text, rewrite),
             cpp.extract(text, rewrite),

@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Why a pattern or a set did not compile.
 //!
 //! The Rust API converts errors to `regex::Error`. The bindings use
@@ -64,8 +67,7 @@ impl Error {
     }
 
     /// Returns RE2's error code. For errors from `regex` this is:
-    /// - `ErrorPatternTooLarge` for the size and nesting limits
-    ///   (DESIGN.md row 3),
+    /// - `ErrorPatternTooLarge` for the size and nesting limits,
     /// - `ErrorInternal` for anything else.
     #[cfg(feature = "__ru_re2_internal_ffi__")]
     pub(crate) fn re2_code(&self) -> ErrorCode {

@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Compare the binding engine and C++ `RE2::Match` with RE2 when the
 //! caller requests no offsets, just the whole match or all capture groups.
 //!
@@ -33,7 +36,7 @@ fuzz_target!(|data: &[u8]| {
     }
     let Some(pattern) = input.options.pattern(pattern) else {
         // Only the bindings accept malformed UTF-8 pattern bytes. They reject
-        // it whatever else is wrong with the pattern (row 27).
+        // it whatever else is wrong with the pattern.
         let error = capi::Regex::new(pattern, &input.options)
             .err()
             .expect("malformed pattern accepted");

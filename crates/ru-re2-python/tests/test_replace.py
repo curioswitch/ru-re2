@@ -1,3 +1,6 @@
+# Copyright (c) CurioSwitch (oss@curioswitch.org)
+# SPDX-License-Identifier: MIT
+
 """Replacement callbacks, templates and capture expansion."""
 
 from __future__ import annotations

@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Rust-specific behavior. The shared regex API is exercised in crates/api-parity.
 
 use std::ops::Range;
@@ -218,8 +221,7 @@ fn literal_pattern() {
 
 #[test]
 fn never_capture_includes_named_groups() {
-    // Named groups become non-capturing too, unlike RE2 (DESIGN.md
-    // row 14, `never_capture_named`).
+    // Named groups become non-capturing too, unlike RE2.
     let re = RegexBuilder::new(r"(a)(?P<n>b)(?P<m>c)")
         .never_capture(true)
         .build()

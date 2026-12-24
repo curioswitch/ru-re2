@@ -1,10 +1,13 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Sets of code points, and the Unicode 16.0.0 data ru-re2 uses, taken from
 //! `regex-syntax`.
 //!
 //! A set is a sorted list of disjoint, non-adjacent inclusive ranges over
 //! RE2's code space, `0..=0x10FFFF`, including surrogates. RE2's groups `C`,
 //! `Cs` and `Any` contain the surrogates. A valid UTF-8 text cannot, but RE2
-//! matches them in some malformed UTF-8 (DESIGN.md row 16). The sets keep
+//! matches them in some malformed UTF-8. The sets keep
 //! them as RE2 has them, so that the rewrite changes only what the Unicode
 //! tables change.
 
@@ -174,7 +177,7 @@ pub(crate) fn fold_changed() -> &'static [(u32, u32)] {
 
 /// ru-re2's set for the RE2 group `name` (`Any`, a general category or a
 /// script). `C` is `regex`'s `Other`, which includes the unassigned code
-/// points (DESIGN.md row 1). The groups that hold the surrogates in
+/// points. The groups that hold the surrogates in
 /// RE2, `C`, `Cs` and `Any`, hold them here too.
 ///
 /// # Errors
