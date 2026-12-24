@@ -7,15 +7,6 @@ resolution-markers = [
 ]
 
 [[package]]
-name = "absl-py"
-version = "2.5.1"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/1f/1d/58e2b5a6e4d703ccb2a029943d665974cb3d5a4fb2b3e3675dd03a9df10e/absl_py-2.5.1.tar.gz", hash = "sha256:286e71c82c1a38e75bbcf185f9b37d0305ad7786535107cb49bf4df9ff2e1f95", size = 118387, upload-time = "2026-10-09T08:38:58.037Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/b3/7d/01e62f59e4166af1be6238d9f2b7f3453630c51b8044b412d05b5606532a/absl_py-2.5.1-py3-none-any.whl", hash = "sha256:721200f2f0e9960f2ca9dc3a2a706b201f5f75d812c158f059cbbe29eeafbdb8", size = 137673, upload-time = "2026-10-09T08:38:56.629Z" },
-]
-
-[[package]]
 name = "ast-serialize"
 version = "0.13.1"
 source = { registry = "https://pypi.org/simple" }
@@ -528,7 +519,6 @@ bench = [
     { name = "google-re2" },
 ]
 dev = [
-    { name = "absl-py" },
     { name = "maturin" },
     { name = "mypy" },
     { name = "poethepoet" },
@@ -539,7 +529,6 @@ dev = [
     { name = "ty" },
 ]
 test = [
-    { name = "absl-py" },
     { name = "pytest" },
 ]
 
@@ -548,7 +537,6 @@ test = [
 [package.metadata.requires-dev]
 bench = [{ name = "google-re2", specifier = "==1.1.20261208" }]
 dev = [
-    { name = "absl-py", specifier = "==2.5.1" },
     { name = "maturin", specifier = "==1.16.0" },
     { name = "mypy", specifier = "==2.5.0" },
     { name = "poethepoet", specifier = "==0.49.0" },
@@ -558,10 +546,7 @@ dev = [
     { name = "tombi", specifier = "==1.12.1" },
     { name = "ty", specifier = "==1.5.0" },
 ]
-test = [
-    { name = "absl-py", specifier = "==2.5.1" },
-    { name = "pytest", specifier = "==9.2.0" },
-]
+test = [{ name = "pytest", specifier = "==9.2.0" }]
 
 [[package]]
 name = "ruff"

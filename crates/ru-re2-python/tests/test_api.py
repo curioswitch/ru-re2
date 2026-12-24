@@ -105,8 +105,6 @@ def test_option_names():
 
 
 def test_options_are_checked():
-    for name in ru_re2.Options.NAMES:
-        assert getattr(ru_re2.Options(), name) is not None
     with pytest.raises(AttributeError):
         ru_re2.Options().misspelled = True
     options = ru_re2.Options()
@@ -181,16 +179,6 @@ def test_sparse_set_matches():
     assert patterns.Match("x") is None
     assert patterns.Match("key0!") == [0]
     assert patterns.Match("key99! key0!") == [0, 99]
-
-
-def test_group_arguments():
-    match = ru_re2.search(r"(?P<n>a)(b)?", "a")
-    assert match[1] == match["n"] == match.group("n") == "a"
-    assert match.span(2) == (-1, -1)
-    assert match.start(None) == 0
-    for group in (3, -1, "x", 2**70):
-        with pytest.raises(IndexError):
-            match.group(group)
 
 
 OPTION_CASES = [
@@ -268,6 +256,7 @@ class Index:
 def test_match_and_iterator_types():
     match = ru_re2.search("(?P<n>a)", "xa")
     assert match.span("n") == (1, 2)
+    assert match.start(None) == 1
     with pytest.raises(TypeError):
         pickle.dumps(match)
     assert [m.pos for m in ru_re2.finditer("a", b"aa")] == [0, 0]

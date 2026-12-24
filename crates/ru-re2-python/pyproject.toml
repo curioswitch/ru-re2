@@ -45,7 +45,7 @@ dev = [
   { include-group = "test" },
 ]
 bench = ["google-re2==1.1.20261208"]
-test = ["absl-py==2.5.1", "pytest==9.2.0"]
+test = ["pytest==9.2.0"]
 
 [build-system]
 requires = ["maturin>=1.12,<2.0"]
@@ -72,13 +72,8 @@ help = "Run tests and lint checks"
 sequence = ["test", "lint"]
 
 [tool.poe.tasks.test]
-help = "Run the Python tests and RE2's upstream suite"
-deps = ["test-sources"]
+help = "Run the Python tests"
 cmd = "pytest"
-
-[tool.poe.tasks.test-sources]
-help = "Fetch the pinned RE2 test sources"
-cmd = "cargo build --locked -p re2-oracle --features sources"
 
 [tool.poe.tasks.bench]
 help = "Benchmark ru-re2 against google-re2 and re"

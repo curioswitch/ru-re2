@@ -447,11 +447,8 @@ changing it.
 | Differential fuzzing | `cargo make fuzz` |
 | Unicode rewriter over every code point | `cargo make test-exhaustive` |
 | Upstream C++ suites, [exclusions](https://github.com/curioswitch/ru-re2/blob/main/crates/ru-re2-cpp/tests/upstream/manifest.txt) and consumer tests | `cargo make test-cpp` and `cargo make bazel` |
-| Python API, regression and upstream tests | `cargo make python` |
+| Python API and regressions, and a [port of RE2's Python tests](https://github.com/curioswitch/ru-re2/blob/main/crates/ru-re2-python/tests/test_re2.py) | `cargo make python` |
 
-Of the 243 cases in RE2's `python/re2_test.py`, the runner skips one that
-inspects google-re2's private cache. The local `test_purge` checks `purge()`
-instead. The 18 expected errors correspond to rows 6, 12 and 22 below.
 google-re2 can report an empty match twice
 ([google/re2#595](https://github.com/google/re2/issues/595)). The `python`
 fuzz target expects it once.

@@ -43,8 +43,9 @@ def test_groups_repeated_zero_times():
 
 
 def test_capture_names():
-    with pytest.raises(ru_re2.error, match="invalid named capture group"):
+    with pytest.raises(ru_re2.error) as error:
         ru_re2.compile("(?P<é>a)")
+    assert error.value.args == ("invalid named capture group: (?P<é>".encode(),)
 
 
 def test_duplicate_capture_names_refer_to_the_first_group():

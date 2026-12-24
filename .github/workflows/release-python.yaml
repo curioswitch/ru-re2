@@ -109,9 +109,7 @@ jobs:
         with:
           target: ${{ matrix.target }}
           args: --release --locked --out ../../dist ${{ env.ABI3_FLAGS }}
-          sccache: true
           manylinux: ${{ matrix.manylinux }}
-          maturin-version: v1.16.0
           working-directory: crates/ru-re2-python
 
       - name: Build abi3t wheel
@@ -119,9 +117,7 @@ jobs:
         with:
           target: ${{ matrix.target }}
           args: --release --locked --out ../../dist ${{ env.ABI3T_FLAGS }}
-          sccache: true
           manylinux: ${{ matrix.manylinux }}
-          maturin-version: v1.16.0
           working-directory: crates/ru-re2-python
 
       - name: Check all three wheels were built
@@ -154,9 +150,6 @@ jobs:
             unzip -p "$wheel" ru_re2/_ru_re2.pyi | cmp - crates/ru-re2-python/ru_re2/_ru_re2.pyi
             unzip -tq "$wheel" ru_re2/py.typed
           done
-
-      # Fetch RE2's python/re2_test.py before running the suite in either environment.
-      - run: cargo build --locked -p re2-oracle --features sources
 
       - name: Test wheels
         if: matrix.manylinux != 'musllinux_1_2'

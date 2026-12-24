@@ -7,7 +7,6 @@ on:
     paths: &paths
       - "src/**"
       - "crates/ru-re2-python/**"
-      - "crates/re2-oracle/**"
       - "Cargo.*"
       - ".github/workflows/ci-python.yaml"
   pull_request:
