@@ -15,9 +15,10 @@ use ru_re2::__re2::{self, set_builder};
 use ru_re2_fuzz::capi::Set as CapiSet;
 use ru_re2_fuzz::compare::{Subject, on_boundaries};
 use ru_re2_fuzz::configure;
+use ru_re2_fuzz::cpp::Set as CppSet;
 use ru_re2_fuzz::differences;
 use ru_re2_fuzz::go::undocumented;
-use ru_re2_fuzz::input::{ANCHORS, Anchor, Input, MAX_PATTERNS, too_expensive};
+use ru_re2_fuzz::input::{ANCHORS, Anchor, Input, MAX_PATTERNS, Options, too_expensive};
 use ru_re2_fuzz::oracle::{compatible, re2_anchor, re2_compile, re2_options, too_large};
 use ru_re2_fuzz::unicode::Unicode16;
 use ru_re2_fuzz::{Context, Go};
@@ -225,7 +226,8 @@ fn check(
 /// add as the `build!` macro does. If RE2's set did not run out of memory,
 /// it also compares the matches as [`compare`] does. `expected` is RE2's
 /// result on the text of its context, which is the masked text of row 16, as
-/// for the `bytes` type.
+/// for the `bytes` type. The C++ wrapper's set must give exactly the C ABI
+/// set's results.
 fn check_capi(
     context: &Context<'_>,
     oracles: (&[Unicode16<'_>], &[Go<'_>]),
@@ -233,17 +235,38 @@ fn check_capi(
     added: &[Added],
     expected: Option<(&Context<'_>, &[usize])>,
 ) {
-    let options = context.options;
+    // As RE2::Set does. An error from `regex` shows it.
+    let options = Options {
+        never_capture: true,
+        ..context.options
+    };
     let mut set = CapiSet::new(&options, context.anchor);
+    let mut cpp = CppSet::new(&options, context.anchor);
     for ((pattern, expected), go) in context.patterns.iter().zip(added).zip(oracles.1) {
-        let found = set
-            .add(&options.re2_pattern(pattern))
-            .map_err(|(_, message)| message);
+        let bytes = options.re2_pattern(pattern);
+        let found = set.add(&bytes).map_err(|(_, message)| message);
+        assert_eq!(cpp.add(&bytes), found, "Set::Add (C++) {context:?}");
         if !check_add(context, pattern, go, expected, &found, "add (C ABI)") {
             return;
         }
     }
-    match (set.compile(), expected) {
+    let compiled = set.compile();
+    assert_eq!(
+        cpp.compile(),
+        compiled.is_ok(),
+        "Set::Compile (C++) {context:?}"
+    );
+    // kNoError and the matches, or kNotCompiled.
+    let found = match compiled {
+        Ok(()) => (0, set.matches(context.text)),
+        Err(_) => (1, Vec::new()),
+    };
+    assert_eq!(
+        cpp.matches(context.text),
+        found,
+        "Set::Match (C++) {context:?}"
+    );
+    match (compiled, expected) {
         (Err((_, built)), _) => built_explained(context, &built, "C ABI"),
         (Ok(()), None) => {}
         (Ok(()), Some((context, expected))) => {

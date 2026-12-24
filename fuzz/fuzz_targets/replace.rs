@@ -14,7 +14,7 @@ use ru_re2_fuzz::compare::{Subject, loose_utf8_text};
 use ru_re2_fuzz::cpp::Cpp;
 use ru_re2_fuzz::input::{Anchor, Input, too_expensive};
 use ru_re2_fuzz::oracle::{Shown, re2_anchor, too_large};
-use ru_re2_fuzz::replace::{check_rewrite_string, expand_rewrite};
+use ru_re2_fuzz::replace::{check_rewrite_string, expand_rewrite, extract, max_submatch};
 use ru_re2_fuzz::unicode::Unicode16;
 use ru_re2_fuzz::{Api, Context, Go, compile};
 
@@ -203,7 +203,8 @@ fn expand(context: &Context<'_>, re2: &Re2, ours: &(impl Api + ?Sized), explaine
 /// For `Replace` and `Extract`, the first match with all groups is explained
 /// as a search. For `GlobalReplace`, the matches of RE2's loop over the C ABI
 /// are explained where they differ from RE2's
-/// (`capi::Regex::explains_global_replace`).
+/// (`capi::Regex::explains_global_replace`). A malformed rewrite must fail as
+/// RE2's does, with the same partial output.
 fn check_cpp(
     context: &Context<'_>,
     rewrite: &[u8],
@@ -211,8 +212,21 @@ fn check_cpp(
     (capi, cpp): (&Capi, &Cpp),
 ) {
     let (pattern, text, options) = (context.patterns[0], context.text, &context.options);
-    if check_rewrite_string(re2, rewrite, capi.groups()).is_err() {
-        // The bytes type has already checked that it rejects the template.
+    let checked = check_rewrite_string(re2, rewrite, capi.groups());
+    let accepted = cpp.check_rewrite_string(rewrite);
+    if accepted != checked {
+        context.disagree("CheckRewriteString (C++)", &checked, &accepted);
+    }
+    if max_submatch(rewrite) > capi.groups() {
+        // RE2 may have more groups (row 14), so it can accept the rewrite.
+        let found = (
+            cpp.replace(text, rewrite),
+            cpp.extract(text, rewrite),
+            cpp.global_replace(text, rewrite),
+        );
+        let unchanged = text.to_vec();
+        let expected = (None, (false, unchanged.clone()), (unchanged, 0));
+        assert_eq!(found, expected, "missing group (C++) {context:?}");
         return;
     }
     let width = capi.groups() + 1;
@@ -228,7 +242,8 @@ fn check_cpp(
     let expected = re2.replace(text, rewrite);
     let full = capi.search(text, 0..text.len(), Anchor::Unanchored, width);
     // A successful identity rewrite and a failed replacement leave the same bytes.
-    assert_eq!(found.is_some(), full.is_some(), "Replace (C++) {context:?}");
+    let replaced = full.is_some() && checked.is_ok();
+    assert_eq!(found.is_some(), replaced, "Replace (C++) {context:?}");
     if found != expected
         && !subject.explains_replace(
             re2,
@@ -241,12 +256,18 @@ fn check_cpp(
         context.disagree("Replace (C++)", &expected.as_deref().map(Shown), &found);
     }
     let found = cpp.extract(text, rewrite);
-    let expected = re2.extract(text, rewrite);
-    if found != expected
-        && !subject.explains_extract(re2, rewrite, found.as_deref(), (&full, width))
-    {
-        let found = found.as_deref().map(Shown);
-        context.disagree("Extract (C++)", &expected.as_deref().map(Shown), &found);
+    // The oracle gives no output for a failed Extract.
+    let expected = re2.extract(text, rewrite).map_or_else(
+        || {
+            let anchor = re2_anchor(Anchor::Unanchored);
+            let first = re2.match_spans(text, 0, text.len(), anchor);
+            extract(text, rewrite, first.as_ref())
+        },
+        |output| (true, output),
+    );
+    if found != expected && !subject.explains_extract(re2, rewrite, &found, (&full, width)) {
+        let (expected, found) = ((expected.0, Shown(&expected.1)), (found.0, Shown(&found.1)));
+        context.disagree("Extract (C++)", &expected, &found);
     }
     let found = cpp.global_replace(text, rewrite);
     let expected = re2.global_replace(text, rewrite);

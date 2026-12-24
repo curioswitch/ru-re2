@@ -15,10 +15,10 @@ mod tests;
 /// Applies RE2's `Rewrite` (`re2/re2.cc:1030-1063`) to `rewrite` for one
 /// match whose `spans` are over `text`. `\0` to `\9` give a group's text, or
 /// nothing if the group did not take part in the match. `\\` gives a
-/// backslash. Returns `None` where RE2's `Rewrite` fails: a group past
-/// `spans`, any other escape, or a trailing `\`.
+/// backslash. Returns false and the output so far where RE2's `Rewrite`
+/// fails: a group past `spans`, any other escape, or a trailing `\`.
 #[must_use]
-pub fn rewrite_match(text: &[u8], rewrite: &[u8], spans: &Spans) -> Option<Vec<u8>> {
+pub fn rewrite_match(text: &[u8], rewrite: &[u8], spans: &Spans) -> (bool, Vec<u8>) {
     let mut out = Vec::with_capacity(rewrite.len());
     let mut bytes = rewrite.iter();
     while let Some(&byte) = bytes.next() {
@@ -27,24 +27,50 @@ pub fn rewrite_match(text: &[u8], rewrite: &[u8], spans: &Spans) -> Option<Vec<u
             continue;
         }
         match bytes.next() {
-            Some(&digit @ b'0'..=b'9') => {
-                if let Some(span) = spans.get(usize::from(digit - b'0'))? {
-                    out.extend_from_slice(text.get(span.clone())?);
-                }
-            }
+            Some(&digit @ b'0'..=b'9') => match spans.get(usize::from(digit - b'0')) {
+                Some(Some(span)) => out.extend_from_slice(&text[span.clone()]),
+                Some(None) => {}
+                None => return (false, out),
+            },
             Some(b'\\') => out.push(b'\\'),
-            _ => return None,
+            _ => return (false, out),
         }
     }
-    Some(out)
+    (true, out)
+}
+
+/// Returns the result and output of RE2's `Extract` for the first match. The
+/// output starts as `text`, as in the C++ shim, and stays so without a match.
+#[must_use]
+pub fn extract(text: &[u8], rewrite: &[u8], first: Option<&Spans>) -> (bool, Vec<u8>) {
+    first.map_or_else(
+        || (false, text.to_vec()),
+        |spans| rewrite_match(text, rewrite, spans),
+    )
+}
+
+/// RE2's `MaxSubmatch`. If the regex has fewer groups, `Replace`,
+/// `GlobalReplace` and `Extract` fail before they search.
+#[must_use]
+pub fn max_submatch(rewrite: &[u8]) -> usize {
+    let mut bytes = rewrite.iter();
+    let mut max = 0;
+    while let Some(byte) = bytes.next() {
+        if *byte == b'\\'
+            && let Some(digit @ b'0'..=b'9') = bytes.next()
+        {
+            max = max.max(usize::from(digit - b'0'));
+        }
+    }
+    max
 }
 
 /// Returns `text` with each of `matches` replaced by its [`rewrite_match`].
 /// The matches must be in order and must not overlap. With only the first
 /// match, this is RE2's `Replace` output. With the matches of the loop, it
 /// is the `GlobalReplace` output, which copies the text between them
-/// (`re2/re2.cc:472-535`). Returns `None` if a rewrite fails or the matches
-/// are out of order.
+/// (`re2/re2.cc:472-535`) and ignores a failed rewrite. Returns `None` if the
+/// matches are out of order.
 #[must_use]
 pub fn replace_matches(text: &[u8], rewrite: &[u8], matches: &[Spans]) -> Option<Vec<u8>> {
     let mut out = Vec::with_capacity(text.len());
@@ -52,7 +78,7 @@ pub fn replace_matches(text: &[u8], rewrite: &[u8], matches: &[Spans]) -> Option
     for spans in matches {
         let whole = spans.first()?.as_ref()?;
         out.extend_from_slice(text.get(at..whole.start)?);
-        out.extend(rewrite_match(text, rewrite, spans)?);
+        out.extend(rewrite_match(text, rewrite, spans).1);
         at = whole.end;
     }
     out.extend_from_slice(text.get(at..)?);
@@ -110,25 +136,18 @@ impl Subject<'_> {
     }
 
     /// A difference in Extract must be exactly the expansion of an
-    /// explained first match. A missing match yields no output.
+    /// explained first match. See [`extract`].
     #[must_use]
     pub fn explains_extract(
         &self,
         re2: &Regex,
         rewrite: &[u8],
-        found: Option<&[u8]>,
+        found: &(bool, Vec<u8>),
         (first, width): (&Option<Spans>, usize),
     ) -> bool {
-        let output = first
-            .as_ref()
-            .and_then(|spans| rewrite_match(self.text, rewrite, spans));
-        output.as_deref() == found
-            && self.explains(
-                re2,
-                (0..self.text.len(), Anchor::Unanchored),
-                width,
-                first.as_ref(),
-            )
+        let search = (0..self.text.len(), Anchor::Unanchored);
+        extract(self.text, rewrite, first.as_ref()) == *found
+            && self.explains(re2, search, width, first.as_ref())
     }
 
     /// Checks the replacement count and output bytes against `captures`,

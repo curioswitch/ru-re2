@@ -22,9 +22,9 @@
 #endif
 
 #include <stddef.h>
+#include <stdio.h>
 
 #include <cstdlib>
-#include <iostream>
 #include <sstream>
 #include <string>
 #include <type_traits>
@@ -33,7 +33,9 @@
 // treats memory that Rust wrote as uninitialized. Unpoison it after calls. Rust
 // also passes such memory to memcmp, which MemorySanitizer intercepts, so Call
 // disables the checks in interceptors while Rust runs. Nothing then checks the
-// caller's patterns and text, so check them before calls.
+// caller's patterns and text, so check them before calls. The check covers the
+// whole range to search, even if a match ends early. It does not cover text
+// outside the range, which assertions such as \b can read.
 #if defined(__has_feature)
 #if __has_feature(memory_sanitizer)
 #include <sanitizer/msan_interface.h>
@@ -66,6 +68,8 @@ enum class Severity { kERROR, kDFATAL };
 // A log message. It is written to stderr in one call when the object is
 // destroyed, so messages from different threads do not interleave. Like
 // RE2's LOG(DFATAL), a kDFATAL message also aborts unless NDEBUG is defined.
+// It does not use std::cerr, which may not be initialized yet when a global RE2
+// is constructed.
 class LogMessage {
  public:
   explicit LogMessage(Severity severity) : severity_(severity) {}
@@ -75,8 +79,7 @@ class LogMessage {
   ~LogMessage() {
     text_ << '\n';
     const std::string text = text_.str();
-    std::cerr.write(text.data(), static_cast<std::streamsize>(text.size()));
-    std::cerr.flush();
+    fwrite(text.data(), 1, text.size(), stderr);
 #ifndef NDEBUG
     if (severity_ == Severity::kDFATAL) std::abort();
 #endif
@@ -91,20 +94,24 @@ class LogMessage {
 
 // log_errors has no field because logging stays in C++.
 inline ru_re2_internal_options CapiOptions(const RE2::Options& options) {
-  return {
-      options.max_mem(),
-      options.encoding(),
-      options.posix_syntax(),
-      options.longest_match(),
-      options.literal(),
-      options.never_nl(),
-      options.dot_nl(),
-      options.never_capture(),
-      options.case_sensitive(),
-      options.perl_classes(),
-      options.word_boundary(),
-      options.one_line(),
-  };
+  if (options.encoding() != RE2::Options::EncodingUTF8 &&
+      options.encoding() != RE2::Options::EncodingLatin1 &&
+      options.log_errors())
+    RU_RE2_LOG(ERROR) << "Unknown encoding " << options.encoding();
+  ru_re2_internal_options capi = {};
+  capi.max_mem = options.max_mem();
+  capi.encoding = options.encoding();
+  capi.posix_syntax = options.posix_syntax();
+  capi.longest_match = options.longest_match();
+  capi.literal = options.literal();
+  capi.never_nl = options.never_nl();
+  capi.dot_nl = options.dot_nl();
+  capi.never_capture = options.never_capture();
+  capi.case_sensitive = options.case_sensitive();
+  capi.perl_classes = options.perl_classes();
+  capi.word_boundary = options.word_boundary();
+  capi.one_line = options.one_line();
+  return capi;
 }
 
 // Calls a function of the C ABI. Make every call through it.

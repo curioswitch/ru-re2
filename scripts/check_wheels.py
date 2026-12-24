@@ -4,7 +4,7 @@
 # ///
 """Test built ru-re2 wheels on each supported interpreter in a fresh environment.
 
-Usage after fetching RE2's test suite with cargo build -p re2-oracle --features sources:
+Usage:
     uv run scripts/check_wheels.py dist/*.whl
 """
 

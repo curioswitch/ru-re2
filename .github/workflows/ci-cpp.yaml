@@ -24,8 +24,7 @@ permissions:
   contents: read
 jobs:
   # Builds the C++ library with CMake, then runs RE2's C++ tests and the install
-  # test. We build Abseil ourselves because Ubuntu's version is too old to have
-  # absl/log. It's the same release that re2-oracle uses.
+  # test.
   cmake:
     name: CMake (${{ matrix.runner }})
     runs-on: ${{ matrix.runner }}
@@ -33,12 +32,9 @@ jobs:
       fail-fast: false
       matrix:
         runner:
-          - ubuntu-24.04
+          - ubuntu-26.04
           - macos-15
           - windows-2025
-    env:
-      ABSEIL_VERSION: "20260526.0"
-      ABSEIL_SHA256: 6e1aee535473414164bf83e4ebc40240dec71a4701f8a642d906e95bea1aea0c
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Setup rust
@@ -50,26 +46,19 @@ jobs:
       - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
         with:
           tool: cargo-make
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        id: abseil
-        with:
-          path: ${{ runner.temp }}/absl
-          key: abseil-${{ env.ABSEIL_VERSION }}-${{ matrix.runner }}
-      - name: Build abseil
-        if: steps.abseil.outputs.cache-hit != 'true'
+      - name: Install Abseil
+        if: runner.os == 'Linux'
+        run: sudo apt-get install -y libabsl-dev
+      - name: Install Abseil
+        if: runner.os == 'macOS'
+        run: brew install abseil
+      - name: Install Abseil
+        if: runner.os == 'Windows'
         shell: bash
         run: |
-          release="abseil-cpp-${ABSEIL_VERSION}"
-          curl -fsSL -o absl.tar.gz "https://github.com/abseil/abseil-cpp/releases/download/${ABSEIL_VERSION}/${release}.tar.gz"
-          test "$(cmake -E sha256sum absl.tar.gz | cut -d' ' -f1)" = "${ABSEIL_SHA256}"
-          tar xzf absl.tar.gz
-          cmake -S "${release}" -B absl-build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_STANDARD=17 \
-            -DABSL_PROPAGATE_CXX_STD=ON -DABSL_BUILD_TESTING=OFF -DCMAKE_INSTALL_PREFIX="${RUNNER_TEMP}/absl"
-          cmake --build absl-build --config Release --parallel
-          cmake --install absl-build --config Release
+          vcpkg install abseil:x64-windows-static-md
+          echo "CMAKE_PREFIX_PATH=${VCPKG_INSTALLATION_ROOT}/installed/x64-windows-static-md" >> "${GITHUB_ENV}"
       - run: cargo make test-cpp
-        env:
-          CMAKE_PREFIX_PATH: ${{ runner.temp }}/absl
 
   # Runs RE2's C++ tests and our link test with Bazel 8 and 9. The link test is
   # skipped on Windows. See crates/xtask/src/bazel.rs for details.
@@ -80,7 +69,7 @@ jobs:
       fail-fast: false
       matrix:
         runner:
-          - ubuntu-24.04
+          - ubuntu-26.04
           - macos-15
           - windows-2025
         bazel:

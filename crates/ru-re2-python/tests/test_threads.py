@@ -165,8 +165,12 @@ def test_other_threads_run_during_a_long_search(use_set, make):
         # the GIL, or immediately on a free-threaded interpreter.
         sys.setswitchinterval(THREAD_TIMEOUT)
         start.set()
+        # The system can take longer than a search to wake the worker. Without
+        # a GIL release, no number of searches lets it run.
+        deadline = time.monotonic() + THREAD_TIMEOUT / 6
         result = search(text)
-        progressed = ran.is_set()
+        while not (progressed := ran.is_set()) and time.monotonic() < deadline:
+            search(text)
     finally:
         sys.setswitchinterval(interval)
         start.set()
@@ -180,12 +184,15 @@ def test_other_threads_run_during_a_long_search(use_set, make):
 
 
 def concurrently(calls, until):
-    """Repeat each call on its own thread, keeping only distinct failures."""
+    """Repeat each call on its own thread until until(errors) is true.
+
+    Return the distinct errors raised.
+    """
     errors = set()
     stop = threading.Event()
 
     def repeat(call):
-        while not stop.is_set() and not until():
+        while not stop.is_set() and not until(errors):
             try:
                 call()
             except Exception as error:  # noqa: BLE001 - record all worker failures
@@ -210,15 +217,20 @@ def test_an_iterator_advanced_by_two_threads():
     # One thread searches without the GIL while the other calls `next`, which
     # raises as for google-re2's iterator, a generator.
     text = ("abcdefgh " * (1 << 20) + "xyz1 ") * 8
-    matches = ru_re2.compile(r"[a-z]+\d").finditer(text)
-    found = []
+    regexp = ru_re2.compile(r"[a-z]+\d")
+    iterators, found = [regexp.finditer(text)], []
 
     def advance():
-        found.append(next(matches, None))
+        matches = iterators[-1]
+        if next(matches, None):
+            found.append(matches)
+        else:
+            iterators.append(regexp.finditer(text))
 
-    errors = concurrently([advance, advance], lambda: None in found)
+    errors = concurrently([advance, advance], lambda errors: errors)
     assert errors == {(ValueError, "generator already executing")}
-    assert len(found) - found.count(None) == 8
+    for matches in iterators:
+        assert found.count(matches) + len(list(matches)) == 8
 
 
 def test_a_set_compiled_again_during_its_match():
@@ -229,10 +241,11 @@ def test_a_set_compiled_again_during_its_match():
     matched = []
     errors = concurrently(
         [lambda: matched.append(patterns.Match(text)), patterns.Compile],
-        lambda: matched,
+        # Keep matching until the other thread has called Compile.
+        lambda errors: matched and errors,
     )
     assert errors == {(ru_re2.error, "failed to compile Set")}
-    assert matched == [[0]]
+    assert all(found == [0] for found in matched)
 
 
 def test_a_set_built_during_its_match():
@@ -252,7 +265,7 @@ def test_a_set_built_during_its_match():
     sys.setswitchinterval(1e-6)  # many overlaps
     try:
         errors = concurrently(
-            [lambda: patterns.Match(text), build], lambda: None in added
+            [lambda: patterns.Match(text), build], lambda _: None in added
         )
     finally:
         sys.setswitchinterval(interval)

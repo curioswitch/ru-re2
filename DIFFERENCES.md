@@ -83,7 +83,7 @@ Two details apply only to Python strings:
 
 In UTF-8 mode, ru-re2 matches only valid UTF-8. RE2 lets `.`, `\D` and negated classes like `[^a]` match some invalid sequences as if they were one character. For example, `.` in RE2 matches the three bytes `ED A0 80`, an encoded surrogate. In ru-re2 it doesn't.
 
-The sequences that RE2 accepts are surrogates, some overlong encodings and values above U+10FFFF. Neither library matches other invalid bytes, such as `FF`. After an empty match, RE2 also steps over a surrogate as one character, while ru-re2 steps one byte.
+The sequences that RE2 accepts are surrogates, some overlong encodings and values above U+10FFFF. Neither library matches other invalid bytes, such as `FF`. After an empty match, RE2's `GlobalReplace` also steps over a surrogate as one character, while ru-re2's Rust `bytes` types step one byte.
 
 Go treats each invalid byte as the character U+FFFD, so `.` matches one byte at a time.
 
@@ -159,6 +159,7 @@ If you search a `bytearray`, `mmap` or other buffer:
 Other small differences:
 
 - `log_errors` has no effect. ru-re2 never logs.
+- Boolean options must be `True` or `False`. google-re2 also accepts values such as `0` and `None`.
 - `pos` and `endpos` raise `OverflowError` for integers that don't fit in a C integer.
 - `finditer` checks the text's type when you call it, not at the first `next()`, and it doesn't return a generator. Each match's `pos` is the one you passed.
 - Matches can't be pickled. Copying a match returns the same object, and so does copying a pattern in most cases.
@@ -174,5 +175,6 @@ Code that uses any of these doesn't compile:
 - `RE2::Options::ParseFlags`
 - `re2/filtered_re2.h`
 - the `re2::hooks` namespace and `RE2::FUZZING_ONLY_set_maximum_global_replace_count`
+- a forward declaration such as `namespace re2 { class RE2; }`, if the file also includes `re2/re2.h` and uses `re2::RE2`
 
 The [README](README.md#c) lists other things to check when moving from RE2.

@@ -1,7 +1,7 @@
 //! Verify that known differences in captures explain only the exact
 //! replacement bytes produced by those captures.
 
-use super::{check_rewrite_string, expand_rewrite, replace_matches, rewrite_match};
+use super::{check_rewrite_string, expand_rewrite, max_submatch, replace_matches, rewrite_match};
 use crate::api::{Api, Str};
 use crate::compare::{Subject, groups};
 use crate::go::Go;
@@ -79,19 +79,35 @@ fn rewrites_as_re2() {
     let text = b"abc";
     let spans = vec![Some(0..3), Some(1..2), None];
     let rewrite = |rewrite: &[u8]| rewrite_match(text, rewrite, &spans);
-    assert_eq!(rewrite(br"<\0|\1|\2|\\>"), Some(br"<abc|b||\>".to_vec()));
-    assert_eq!(rewrite(br"\3"), None);
-    assert_eq!(rewrite(br"\a"), None);
-    assert_eq!(rewrite(br"a\"), None);
+    assert_eq!(rewrite(br"<\0|\1|\2|\\>"), (true, br"<abc|b||\>".to_vec()));
+    // A failed rewrite keeps the output before the error.
+    assert_eq!(rewrite(br"<\3>"), (false, b"<".to_vec()));
+    assert_eq!(rewrite(br"\1\a\1"), (false, b"b".to_vec()));
+    assert_eq!(rewrite(br"a\"), (false, b"a".to_vec()));
     // RE2's `GlobalReplace` of `a*` on "baaac" with "-".
     let matches = [vec![Some(0..0)], vec![Some(1..4)], vec![Some(5..5)]];
     let replaced = replace_matches(b"baaac", b"-", &matches);
     let re2 = Re2::new("a*").expect("valid");
     assert_eq!(replaced, Some(re2.global_replace(b"baaac", b"-").0));
+    let malformed = replace_matches(b"baaac", br"-\a", &matches);
+    assert_eq!(malformed, Some(re2.global_replace(b"baaac", br"-\a").0));
     assert_eq!(
         replace_matches(b"ab", b"-", &[vec![Some(1..2)], vec![Some(0..1)]]),
         None
     );
+}
+
+#[test]
+fn highest_group_of_a_rewrite() {
+    assert_eq!(max_submatch(b"a"), 0);
+    assert_eq!(max_submatch(br"\2\1"), 2);
+    assert_eq!(max_submatch(br"\\2"), 0);
+    // The scan goes on past an error.
+    assert_eq!(max_submatch(br"\a\3\"), 3);
+    // RE2 replaces nothing here, but keeps what comes before a mere `\a`.
+    let re2 = Re2::new("a").expect("valid");
+    assert_eq!(re2.global_replace(b"aa", br"x\a\1"), (b"aa".to_vec(), 0));
+    assert_eq!(re2.global_replace(b"aa", br"x\a"), (b"xx".to_vec(), 2));
 }
 
 #[test]

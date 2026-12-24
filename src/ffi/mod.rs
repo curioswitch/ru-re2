@@ -311,3 +311,38 @@ impl From<&Options> for BuilderOptions {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{BuilderOptions, Encoding, Options};
+
+    #[test]
+    fn max_mem_sets_both_limits() {
+        for (max_mem, size_limit, dfa_size_limit) in [
+            (4096, Some(5120), Some(1024)),
+            (8 << 20, Some(10 << 20), Some(2 << 20)),
+            (0, None, None),
+            (-1, None, None),
+        ] {
+            let options = Options {
+                max_mem,
+                ..Options::default()
+            };
+            let options = BuilderOptions::from(&options);
+            assert_eq!(options.size_limit, size_limit);
+            assert_eq!(options.dfa_size_limit, dfa_size_limit);
+        }
+    }
+
+    #[test]
+    fn unknown_encodings_are_utf8() {
+        for (value, encoding) in [
+            (0, Encoding::Utf8),
+            (1, Encoding::Utf8),
+            (2, Encoding::Latin1),
+            (3, Encoding::Utf8),
+        ] {
+            assert_eq!(Encoding::from_value(value), encoding);
+        }
+    }
+}

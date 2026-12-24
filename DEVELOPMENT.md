@@ -94,7 +94,7 @@ Run Poe tasks from the same directory.
 | Command | Purpose |
 |---|---|
 | `uv run poe all` | Run tests and lint checks |
-| `uv run poe test` | Fetch RE2's upstream suite and run pytest |
+| `uv run poe test` | Run the Python tests |
 | `uv run poe generate-stub` | Regenerate `ru_re2/_ru_re2.pyi` from the Rust bindings with maturin |
 | `uv run poe lint` | Run Ruff, Pyright, ty, mypy, Clippy, rustfmt and Tombi |
 | `uv run poe format` | Format Python, Rust and TOML files |
@@ -105,7 +105,6 @@ repository root. The checker uses the `test` dependency group in a fresh
 environment for each wheel and interpreter. uv downloads missing interpreters.
 
 ```sh
-cargo build --locked -p re2-oracle --features sources
 uv run scripts/check_wheels.py dist/*.whl
 ```
 

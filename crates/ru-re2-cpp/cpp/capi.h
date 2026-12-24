@@ -32,7 +32,7 @@ using ru_re2_internal_set = ru_re2::internal::SetHandle;
 
 extern "C" {
 
-// Keep the fields in sync with Options in src/lib.rs.
+// The same struct as Options in src/lib.rs. Both files assert the offsets.
 struct ru_re2_internal_options {
   // For positive values, each program gets a limit of max_mem + max_mem / 4
   // bytes and each lazy DFA cache gets max_mem / 4 bytes. Nonpositive values
@@ -51,6 +51,19 @@ struct ru_re2_internal_options {
   bool word_boundary;
   bool one_line;
 };
+static_assert(offsetof(ru_re2_internal_options, max_mem) == 0);
+static_assert(offsetof(ru_re2_internal_options, encoding) == 8);
+static_assert(offsetof(ru_re2_internal_options, posix_syntax) == 12);
+static_assert(offsetof(ru_re2_internal_options, longest_match) == 13);
+static_assert(offsetof(ru_re2_internal_options, literal) == 14);
+static_assert(offsetof(ru_re2_internal_options, never_nl) == 15);
+static_assert(offsetof(ru_re2_internal_options, dot_nl) == 16);
+static_assert(offsetof(ru_re2_internal_options, never_capture) == 17);
+static_assert(offsetof(ru_re2_internal_options, case_sensitive) == 18);
+static_assert(offsetof(ru_re2_internal_options, perl_classes) == 19);
+static_assert(offsetof(ru_re2_internal_options, word_boundary) == 20);
+static_assert(offsetof(ru_re2_internal_options, one_line) == 21);
+static_assert(sizeof(ru_re2_internal_options) == 24);
 
 // code is the numeric value of RE2::ErrorCode. message and arg correspond
 // to RE2::error() and RE2::error_arg(). On success, code is NoError (0)
@@ -96,10 +109,8 @@ int32_t ru_re2_internal_num_captures(const ru_re2_internal_regex* regex);
 
 // Returns the group name and writes its byte length to *len. Group numbers
 // start at 1. Returns NULL for an invalid index or an unnamed group.
-// *refers is false if an earlier group has the same name.
 const char* ru_re2_internal_group_name(const ru_re2_internal_regex* regex,
-                                       int32_t index, size_t* len,
-                                       bool* refers);
+                                       int32_t index, size_t* len);
 
 // RE2::ProgramSize and RE2::ReverseProgramSize. The sizes are estimates
 // (row 4), computed on each call. Both return -1 for an invalid regex.

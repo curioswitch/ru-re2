@@ -63,9 +63,13 @@ RE2::RE2(StringPiece pattern, const Options& options)
   num_captures_ = -1;
   error_ = String(error.message, error.message_len);
   error_arg_ = String(error.arg, error.arg_len);
-  if (options_.log_errors())
-    RU_RE2_LOG(ERROR) << "Error parsing '" << trunc(pattern_) << "': "
-                      << error_;
+  if (options_.log_errors()) {
+    if (error_code_ == ErrorPatternTooLarge)
+      RU_RE2_LOG(ERROR) << "Error compiling '" << trunc(pattern_) << "'";
+    else
+      RU_RE2_LOG(ERROR) << "Error parsing '" << trunc(pattern_) << "': "
+                        << error_;
+  }
 }
 
 void RE2::FreeRegex::operator()(ru_re2_internal_regex* regex) const {
@@ -86,16 +90,14 @@ void RE2::InitGroupNames() const {
   std::call_once(group_names_once_, [this] {
     for (int i = 1; i <= num_captures_; i++) {
       size_t len;
-      bool refers;
       const char* name =
-          Call(ru_re2_internal_group_name, regex_.get(), i, &len, &refers);
+          Call(ru_re2_internal_group_name, regex_.get(), i, &len);
       if (name == NULL)
         continue;
       RU_RE2_UNPOISON(&len, sizeof len);
-      RU_RE2_UNPOISON(&refers, sizeof refers);
       const auto group = group_names_.emplace(i, String(name, len)).first;
-      if (refers)
-        named_groups_.emplace(group->second, i);
+      // This keeps the leftmost group of each name.
+      named_groups_.emplace(group->second, i);
     }
   });
 }
@@ -124,20 +126,20 @@ bool RE2::PartialMatchN(StringPiece text, const RE2& re,
 
 bool RE2::ConsumeN(StringPiece* input, const RE2& re,
                    const Arg* const args[], int n) {
-  const StringPiece text = *input;
   size_t consumed;
-  const bool matched = re.DoMatch(text, ANCHOR_START, &consumed, args, n);
-  *input = matched ? text.substr(consumed) : text;
-  return matched;
+  if (!re.DoMatch(*input, ANCHOR_START, &consumed, args, n))
+    return false;
+  input->remove_prefix(consumed);
+  return true;
 }
 
 bool RE2::FindAndConsumeN(StringPiece* input, const RE2& re,
                           const Arg* const args[], int n) {
-  const StringPiece text = *input;
   size_t consumed;
-  const bool matched = re.DoMatch(text, UNANCHORED, &consumed, args, n);
-  *input = matched ? text.substr(consumed) : text;
-  return matched;
+  if (!re.DoMatch(*input, UNANCHORED, &consumed, args, n))
+    return false;
+  input->remove_prefix(consumed);
+  return true;
 }
 
 /***** Actual matching and rewriting code *****/
@@ -160,6 +162,12 @@ bool RE2::Match(StringPiece text,
                         << "startpos: " << startpos << ", "
                         << "endpos: " << endpos << ", "
                         << "text size: " << text.size() << "]";
+    return false;
+  }
+
+  if (re_anchor != UNANCHORED && re_anchor != ANCHOR_START &&
+      re_anchor != ANCHOR_BOTH) {
+    RU_RE2_LOG(DFATAL) << "Unexpected re_anchor value: " << re_anchor;
     return false;
   }
 

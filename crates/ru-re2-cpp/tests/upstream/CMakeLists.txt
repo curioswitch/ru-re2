@@ -4,6 +4,7 @@
 # - re2_test.cc runs without #include "re2/regexp.h" and without the TESTs
 #   that manifest.txt lists, each with its DESIGN.md row (strip.cmake).
 # - differences.cc tests row 22, the POSIX options and the C++ wrapper.
+# - wrapper.cc tests the parts of the wrapper that RE2's tests do not cover.
 # - set_error_kinds.cc tests the wrapper's RE2::Set on a stand-in for the C ABI.
 # With RU_RE2_INSTALL_RE2_COMPAT, it also installs both packages into the
 # build directory, then builds and runs consumer/ against them.
@@ -26,7 +27,8 @@ add_custom_command(OUTPUT ${stripped}
     -DMANIFEST=${CMAKE_CURRENT_SOURCE_DIR}/manifest.txt -P ${CMAKE_CURRENT_SOURCE_DIR}/strip.cmake
   DEPENDS ${tests}/re2_test.cc manifest.txt strip.cmake)
 
-add_executable(re2_tests ${stripped} ${tests}/set_test.cc ${tests}/re2_arg_test.cc differences.cc)
+add_executable(re2_tests ${stripped} ${tests}/set_test.cc ${tests}/re2_arg_test.cc differences.cc
+  wrapper.cc)
 target_compile_options(re2_tests PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/utf-8>)
 target_link_libraries(re2_tests re2::re2 GTest::gtest_main absl::log absl::str_format)
 include(GoogleTest)

@@ -116,12 +116,8 @@ bool RE2::Extract(StringPiece text,
   if (!re.Match(text, 0, text.size(), UNANCHORED, vec, nvec))
     return false;
 
-  // The rewrite may be a view into *out.
-  std::string result;
-  if (!re.Rewrite(&result, rewrite, vec, nvec))
-    return false;
-  out->swap(result);
-  return true;
+  out->clear();
+  return re.Rewrite(out, rewrite, vec, nvec);
 }
 
 std::string RE2::QuoteMeta(StringPiece unquoted) {

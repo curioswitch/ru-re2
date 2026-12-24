@@ -22,15 +22,7 @@ void Spans(StringPiece text, const StringPiece* groups, int n, size_t* slots) {
   }
 }
 
-}  // namespace
-
-extern "C" {
-
-// Receives output. `out` is the caller's buffer.
-typedef void (*ru_re2_fuzz_sink)(void* out, const char* data, size_t len);
-
-RE2* ru_re2_fuzz_new(const char* pattern, size_t len,
-                     const ru_re2_internal_options* capi) {
+RE2::Options Options(const ru_re2_internal_options* capi) {
   RE2::Options options;
   options.set_encoding(capi->encoding == RE2::Options::EncodingLatin1
                            ? RE2::Options::EncodingLatin1
@@ -46,7 +38,19 @@ RE2* ru_re2_fuzz_new(const char* pattern, size_t len,
   options.set_word_boundary(capi->word_boundary);
   options.set_one_line(capi->one_line);
   options.set_log_errors(false);
-  return new RE2(StringPiece(pattern, len), options);
+  return options;
+}
+
+}  // namespace
+
+extern "C" {
+
+// Receives output. `out` is the caller's buffer.
+typedef void (*ru_re2_fuzz_sink)(void* out, const char* data, size_t len);
+
+RE2* ru_re2_fuzz_new(const char* pattern, size_t len,
+                     const ru_re2_internal_options* options) {
+  return new RE2(StringPiece(pattern, len), Options(options));
 }
 
 void ru_re2_fuzz_free(RE2* re) { delete re; }
@@ -102,6 +106,49 @@ int ru_re2_fuzz_rewrite(const RE2* re, int which, const char* text, size_t len,
                            : RE2::Extract(StringPiece(text, len), *re, view, &result);
   sink(out, result.data(), result.size());
   return count;
+}
+
+// Calls RE2::CheckRewriteString and passes the error to `sink`.
+bool ru_re2_fuzz_check_rewrite(const RE2* re, const char* rewrite, size_t len,
+                               ru_re2_fuzz_sink sink, void* out) {
+  std::string error;
+  bool valid = re->CheckRewriteString(StringPiece(rewrite, len), &error);
+  sink(out, error.data(), error.size());
+  return valid;
+}
+
+RE2::Set* ru_re2_fuzz_set_new(const ru_re2_internal_options* options, int anchor) {
+  return new RE2::Set(Options(options), static_cast<RE2::Anchor>(anchor));
+}
+
+void ru_re2_fuzz_set_free(RE2::Set* set) { delete set; }
+
+// Calls RE2::Set::Add and passes the error to `sink`.
+int ru_re2_fuzz_set_add(RE2::Set* set, const char* pattern, size_t len,
+                        ru_re2_fuzz_sink sink, void* out) {
+  std::string error;
+  int index = set->Add(StringPiece(pattern, len), &error);
+  sink(out, error.data(), error.size());
+  return index;
+}
+
+bool ru_re2_fuzz_set_compile(RE2::Set* set) { return set->Compile(); }
+
+// Calls RE2::Set::Match and writes the ErrorInfo's kind to `kind`. If
+// `matches` is not null, passes a vector and copies up to `capacity` of its
+// indexes to `matches` and its size to `count`.
+bool ru_re2_fuzz_set_match(const RE2::Set* set, const char* text, size_t len,
+                           int* matches, size_t capacity, size_t* count, int* kind) {
+  // Match must discard what the vector holds.
+  std::vector<int> indexes = {-1};
+  RE2::Set::ErrorInfo info = {RE2::Set::kOutOfMemory};
+  bool matched = set->Match(StringPiece(text, len), matches ? &indexes : nullptr, &info);
+  *kind = info.kind;
+  if (matches) {
+    *count = indexes.size();
+    std::copy_n(indexes.begin(), std::min(capacity, indexes.size()), matches);
+  }
+  return matched;
 }
 
 }  // extern "C"

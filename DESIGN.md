@@ -293,7 +293,8 @@ The default namespace is `ru_re2`. The compatibility headers use the inline
 namespace `re2::ru_re2_v0`. This gives existing callers the spelling
 `re2::RE2` while keeping separate linker symbols when another translation
 unit uses upstream RE2. Mixing the two types across a function boundary is
-unsupported. Forward declarations of `re2::RE2` can be ambiguous.
+unsupported. A forward declaration of `re2::RE2` declares a second class,
+which makes the name ambiguous in a file that also includes the header.
 
 The Bazel root overrides both `re2` and `ru-re2`. The compatibility module
 aliases `@re2//:re2` to `@ru-re2//:re2_compat`. [The swap script](https://github.com/curioswitch/ru-re2/blob/main/scripts/swap.sh)
@@ -351,7 +352,10 @@ match. Retrying at every character can scan the same suffix repeatedly.
 On the first such candidate the scanner switches to a cached matcher
 that requires a character boundary at the start. It uses the same size
 limits and reports a compilation error if the extra assertion exceeds
-them. Searches of bytes continue to use the original matcher.
+them. Later searches of strings with that pattern keep using it, although it
+can be slower on non-ASCII text, because trying the original matcher first in
+each search can also scan the same suffix repeatedly. Searches of bytes
+continue to use the original matcher.
 
 The matcher uses UTF-8 byte offsets, but Python indexes a `str` by character.
 For a non-ASCII `str`, the scanner converts `pos` and `endpos` to bytes before
@@ -443,11 +447,8 @@ changing it.
 | Differential fuzzing | `cargo make fuzz` |
 | Unicode rewriter over every code point | `cargo make test-exhaustive` |
 | Upstream C++ suites, [exclusions](https://github.com/curioswitch/ru-re2/blob/main/crates/ru-re2-cpp/tests/upstream/manifest.txt) and consumer tests | `cargo make test-cpp` and `cargo make bazel` |
-| Python API, regression and upstream tests | `cargo make python` |
+| Python API and regressions, and a [port of RE2's Python tests](https://github.com/curioswitch/ru-re2/blob/main/crates/ru-re2-python/tests/test_re2.py) | `cargo make python` |
 
-Of the 243 cases in RE2's `python/re2_test.py`, the runner skips one that
-inspects google-re2's private cache. The local `test_purge` checks `purge()`
-instead. The 18 expected errors correspond to rows 6, 12 and 22 below.
 google-re2 can report an empty match twice
 ([google/re2#595](https://github.com/google/re2/issues/595)). The `python`
 fuzz target expects it once.
@@ -636,11 +637,10 @@ with google-re2 and Python's `re`. Repeat on an idle machine.
 Run `cargo make check` and `cargo make test-exhaustive` before tagging a green
 commit. Rust CI runs on every pull request and push to main. The C++ and
 Python workflows run when their files or the library change. Python pull
-requests cover one interpreter per wheel ABI on each platform, and C++ pull
-requests cover one Bazel version on Linux and macOS. Pushes to main and
-manual runs use the full matrices. They also cross-build with Zig and test
-the published crate. The consumer checks with Envoy and cel-cpp run only on
-main and manually.
+requests cover one interpreter per wheel ABI on each platform. Pushes to main
+and manual runs use the full matrix. They also cross-build with Zig and test
+the published crate. C++ always uses the full matrix. The consumer checks with
+Envoy and cel-cpp run only on main and manually.
 
 CI runs unit tests and doctests on the unpacked Rust crate and checks
 small caches with full DFA support enabled by a downstream dependency.
