@@ -401,11 +401,11 @@ targets' program size limit. `search`, `iter`, `replace` and `set` decode the fo
 [input.rs](https://github.com/curioswitch/ru-re2/blob/main/fuzz/src/input.rs). They compare the Rust and native APIs with
 RE2 and consult Go where applicable. All five targets select the matching
 reference before comparing results, using RE2 with the Unicode tables
-specified by the [difference rules](#104-difference-rules). For a disputed
-nullable loop, the harness replays the translated expression with a Pike VM
-and marks each outer nullable loop with a capture. The selected branch must
-include a marked loop and reproduce all reported groups. RE2 still checks the
-leftmost start and accepts the whole span.
+specified by the [difference rules](#104-difference-rules). When Go cannot check
+a disputed nullable loop, the harness replays the translated expression
+with a Pike VM and marks each outer nullable loop with a capture. The
+selected branch must include a marked loop and reproduce all reported
+groups. RE2 still checks the leftmost start and accepts the whole span.
 
 The `python` target shares the `search` input format. It embeds CPython
 with PyO3 and registers the linked Rust extension as a built-in module.
@@ -490,8 +490,9 @@ the guide if users could care about it. Don't reuse the retired numbers 5, 7, 10
 #### Go as a second reference
 
 The fuzz targets consult Go (`crates/go-oracle` and `fuzz/src/go.rs`)
-when ru-re2 and RE2 disagree. One of the rows must explain the result, even
-if it matches Go. Row 19 applies only if ru-re2 matches Go or Go has no answer.
+when ru-re2 and RE2 disagree. For searches, iteration and rewrites, a
+result that matches Go passes. Otherwise, the fuzz filters check whether
+one of the rows explains the result.
 
 **Compilation.** The harness accepts a different compilation result from
 Go only for the cases in rows 3, 6, 12 and 20 (`go::go_verdict_row`).
@@ -526,9 +527,10 @@ empty matches within a character. For example, `\B` on `"bǆaa"` matches
 
 For byte searches, `Subject::go_search` and `go_matches` supplement the
 Go results with empty matches that RE2 finds when anchored inside a
-character. A single search or `Replace` uses the earliest match. Iteration and
-`GlobalReplace` include every such match outside the spans returned by Go,
-except in a character that they step over after an empty match.
+character. A single search, `Replace` or set search uses the earliest
+match. Iteration and `GlobalReplace` include every such match outside
+the spans returned by Go, except in a character that they step over after an
+empty match.
 
 #### Unicode data (rows 1 and 2)
 
@@ -600,7 +602,7 @@ nested loop. For `((([^\x00-\x{10FFFF}])?a)*?)+` on `"aa"`, anchored at both
 ends, group 1 spans `0..2` in ru-re2, RE2 and Go.
 
 Whenever the harness can compare against Go, it requires an exact match for
-all spans, captures and replacement output. In every case the filter accepts a
+all spans, captures and replacement output. Otherwise the filter accepts a
 difference only if all of the following checks pass.
 
 - The pattern that ru-re2 gives `regex` has a `*`, `+` or `{n,}` whose
@@ -640,10 +642,8 @@ commit. Rust CI runs on every pull request and push to main. The C++ and
 Python workflows run when their files or the library change. Python pull
 requests cover one interpreter per wheel ABI on each platform. Pushes to main
 and manual runs use the full matrix. They also cross-build with Zig and test
-the published crate. C++ always uses the full matrix. On Linux, its CMake job
-builds the C++ code with AddressSanitizer and UndefinedBehaviorSanitizer, and
-again with MemorySanitizer. The consumer checks with Envoy and cel-cpp run only
-on main and manually.
+the published crate. C++ always uses the full matrix. The consumer checks with
+Envoy and cel-cpp run only on main and manually.
 
 CI runs unit tests and doctests on the unpacked Rust crate and checks
 small caches with full DFA support enabled by a downstream dependency.

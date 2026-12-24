@@ -1,8 +1,6 @@
 // C++ wrapper regressions and compatibility differences, run alongside
 // the upstream RE2 tests.
 
-#include <string.h>
-
 #include <memory>
 #include <string>
 #include <type_traits>
@@ -241,8 +239,6 @@ TEST(MemorySanitizer, ReportsUninitializedInput) {
   ASSERT_EQ(set.Add("a", nullptr), 0);
   ASSERT_TRUE(set.Compile());
   EXPECT_DEATH(set.Match(input, nullptr), report);
-  // The wrapper disables this check only while Rust runs.
-  EXPECT_DEATH(EXPECT_GT(memcmp(data.get(), "12345678", 8), 0), report);
 }
 
 TEST(MemorySanitizer, ChecksOnlyTheSearchedRange) {

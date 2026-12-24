@@ -33,7 +33,7 @@ jobs:
       fail-fast: false
       matrix:
         runner:
-          - ubuntu-24.04
+          - ubuntu-26.04
           - macos-15
           - windows-2025
         python-version:
@@ -43,13 +43,13 @@ jobs:
         # Test oldest and newest on all OS's, but others only on one
         # to save CI load.
         include:
-          - runner: ubuntu-24.04
+          - runner: ubuntu-26.04
             python-version: "3.12"
-          - runner: ubuntu-24.04
+          - runner: ubuntu-26.04
             python-version: "3.13"
-          - runner: ubuntu-24.04
+          - runner: ubuntu-26.04
             python-version: "3.14"
-          - runner: ubuntu-24.04
+          - runner: ubuntu-26.04
             python-version: "3.14t"
     env:
       # Keep in sync with ABI3T_FLAGS in release-python.yaml. Cargo enables
@@ -72,7 +72,7 @@ jobs:
       - run: uv run poe test
 
   lint:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2

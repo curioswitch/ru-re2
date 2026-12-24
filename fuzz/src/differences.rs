@@ -6,7 +6,8 @@
 //!
 //! Unicode differences are handled before the search by expanding the
 //! reference pattern. For repetitions that can match the empty string,
-//! check the leftmost start and validate the reported spans.
+//! check the leftmost start and validate the reported spans when Go
+//! cannot provide an independent result.
 
 use std::ops::Range;
 

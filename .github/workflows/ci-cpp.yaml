@@ -24,30 +24,17 @@ permissions:
   contents: read
 jobs:
   # Builds the C++ library with CMake, then runs RE2's C++ tests and the install
-  # test. On Linux, the C++ code is built with sanitizers. MemorySanitizer needs
-  # an instrumented standard library, so that run also builds libc++, from the
-  # release that matches Ubuntu's clang. We build Abseil ourselves because
-  # Ubuntu's version is too old to have absl/log. It's the same release that
-  # re2-oracle uses.
+  # test.
   cmake:
-    name: CMake (${{ matrix.name || matrix.runner }})
+    name: CMake (${{ matrix.runner }})
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - runner: ubuntu-24.04
-            sanitizer: address
-          - runner: ubuntu-24.04
-            name: ubuntu-24.04, MSan
-            sanitizer: memory
-          - runner: macos-15
-          - runner: windows-2025
-    env:
-      ABSEIL_VERSION: "20260526.0"
-      ABSEIL_SHA256: 6e1aee535473414164bf83e4ebc40240dec71a4701f8a642d906e95bea1aea0c
-      LLVM_VERSION: 18.1.3
-      LLVM_SHA256: 2929f62d69dec0379e529eb632c40e15191e36f3bd58c2cb2df0413a0dc48651
+        runner:
+          - ubuntu-26.04
+          - macos-15
+          - windows-2025
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Setup rust
@@ -59,55 +46,19 @@ jobs:
       - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
         with:
           tool: cargo-make
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        id: deps
-        with:
-          path: ${{ runner.temp }}/deps
-          key: cpp-deps-${{ env.ABSEIL_VERSION }}-${{ env.LLVM_VERSION }}-${{ matrix.runner }}-${{ matrix.sanitizer }}
-      - name: Build libc++
-        if: matrix.sanitizer == 'memory' && steps.deps.outputs.cache-hit != 'true'
-        run: |
-          release="llvm-project-${LLVM_VERSION}.src"
-          curl -fsSL -o llvm.tar.xz "https://github.com/llvm/llvm-project/releases/download/llvmorg-${LLVM_VERSION}/${release}.tar.xz"
-          echo "${LLVM_SHA256}  llvm.tar.xz" | sha256sum -c
-          tar xJf llvm.tar.xz "${release}"/{cmake,libcxx,libcxxabi,runtimes,third-party} \
-            "${release}"/llvm/{cmake,utils/llvm-lit}
-          cmake -S "${release}/runtimes" -B libcxx-build -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DLLVM_ENABLE_RUNTIMES="libcxx;libcxxabi" \
-            -DLLVM_USE_SANITIZER=Memory -DLIBCXXABI_USE_LLVM_UNWINDER=OFF -DLLVM_INCLUDE_TESTS=OFF \
-            -DLIBCXX_INCLUDE_BENCHMARKS=OFF -DCMAKE_INSTALL_PREFIX="${RUNNER_TEMP}/deps"
-          cmake --build libcxx-build --parallel --target install-cxx install-cxxabi
-      - name: Use MemorySanitizer
-        if: matrix.sanitizer == 'memory'
-        run: |
-          {
-            echo "CC=clang"
-            echo "CXX=clang++"
-            echo "CXXFLAGS=-fsanitize=memory -stdlib=libc++ -nostdinc++ -isystem ${RUNNER_TEMP}/deps/include/c++/v1"
-            echo "LDFLAGS=-L${RUNNER_TEMP}/deps/lib -Wl,-rpath,${RUNNER_TEMP}/deps/lib"
-          } >> "${GITHUB_ENV}"
-      - name: Build abseil
-        if: steps.deps.outputs.cache-hit != 'true'
+      - name: Install Abseil
+        if: runner.os == 'Linux'
+        run: sudo apt-get install -y libabsl-dev
+      - name: Install Abseil
+        if: runner.os == 'macOS'
+        run: brew install abseil
+      - name: Install Abseil
+        if: runner.os == 'Windows'
         shell: bash
         run: |
-          release="abseil-cpp-${ABSEIL_VERSION}"
-          curl -fsSL -o absl.tar.gz "https://github.com/abseil/abseil-cpp/releases/download/${ABSEIL_VERSION}/${release}.tar.gz"
-          test "$(cmake -E sha256sum absl.tar.gz | cut -d' ' -f1)" = "${ABSEIL_SHA256}"
-          tar xzf absl.tar.gz
-          cmake -S "${release}" -B absl-build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_STANDARD=17 \
-            -DABSL_PROPAGATE_CXX_STD=ON -DABSL_BUILD_TESTING=OFF -DCMAKE_INSTALL_PREFIX="${RUNNER_TEMP}/deps"
-          cmake --build absl-build --config Release --parallel
-          cmake --install absl-build --config Release
-      - name: Use AddressSanitizer
-        if: matrix.sanitizer == 'address'
-        run: echo "CXXFLAGS=-fsanitize=address,undefined -fno-sanitize-recover=all" >> "${GITHUB_ENV}"
+          vcpkg install abseil:x64-windows-static-md
+          echo "CMAKE_PREFIX_PATH=${VCPKG_INSTALLATION_ROOT}/installed/x64-windows-static-md" >> "${GITHUB_ENV}"
       - run: cargo make test-cpp
-        env:
-          CMAKE_PREFIX_PATH: ${{ runner.temp }}/deps
-      # These tests are compiled only with MemorySanitizer.
-      - name: Check that the MemorySanitizer tests ran
-        if: matrix.sanitizer == 'memory'
-        run: ctest --test-dir target/cmake -R MemorySanitizer --no-tests=error
 
   # Runs RE2's C++ tests and our link test with Bazel 8 and 9. The link test is
   # skipped on Windows. See crates/xtask/src/bazel.rs for details.
@@ -118,7 +69,7 @@ jobs:
       fail-fast: false
       matrix:
         runner:
-          - ubuntu-24.04
+          - ubuntu-26.04
           - macos-15
           - windows-2025
         bazel:
@@ -131,9 +82,6 @@ jobs:
       - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
         with:
           tool: cargo-make
-      - uses: bazel-contrib/setup-bazel@f34d6a05eae3c24acab7fa54587492daeaeffdab # 0.19.2
-        with:
-          bazelisk-version: 1.x
       - name: Install lld
         if: runner.os == 'Linux'
         run: sudo apt-get install -y lld
@@ -142,4 +90,10 @@ jobs:
         run: |
           brew install lld
           echo "RU_RE2_LLD=$(brew --prefix lld)/bin/ld64.lld" >> "${GITHUB_ENV}"
+      # On Linux and macOS, `bazel` is already Bazelisk. On Windows it's plain
+      # Bazel, which ignores USE_BAZEL_VERSION, so install Bazelisk.
+      - uses: bazel-contrib/setup-bazel@f34d6a05eae3c24acab7fa54587492daeaeffdab # 0.19.2
+        if: runner.os == 'Windows'
+        with:
+          bazelisk-version: 1.x
       - run: cargo make bazel

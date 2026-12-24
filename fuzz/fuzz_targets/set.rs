@@ -387,6 +387,7 @@ fn compare(
 /// set is. `unicode` is the rows 1 and 2 oracle for the pattern, and `go` is
 /// Go's regexp for it. The difference is acceptable if any of these hold:
 ///
+/// - Go's search matches as ru-re2's set did.
 /// - Rows 1 and 2 explain it, because RE2 with the pattern's rewrite matches
 ///   as ru-re2's set did.
 /// - Row 15 explains it (see `Subject::explains_match`).

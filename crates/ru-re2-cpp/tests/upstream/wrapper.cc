@@ -233,6 +233,15 @@ TEST(Arg, FloatingPoint) {
   EXPECT_EQ(d, 0);
 }
 
+// A longer number would overflow the buffer that it is copied to.
+TEST(Arg, FloatingPointLengthLimit) {
+  double d = 7;
+  EXPECT_FALSE(RE2::FullMatch("1." + std::string(199, '0'), "(.*)", &d));
+  EXPECT_EQ(d, 7);
+  EXPECT_TRUE(RE2::FullMatch("1." + std::string(198, '0'), "(.*)", &d));
+  EXPECT_EQ(d, 1);
+}
+
 TEST(Arg, IntegersRejectLeadingWhitespace) {
   int n = 7;
   for (const char* text : {" 1", "\t1", "\n1", "\v1", "\f1", "\r1"})
