@@ -206,6 +206,9 @@ fn cxx_build(includes: &[PathBuf], files: impl IntoIterator<Item = PathBuf>) -> 
         build.flag_if_supported("-fvisibility=hidden");
         build.flag_if_supported("-fvisibility-inlines-hidden");
     }
+    if env::var_os("CARGO_FEATURE_NDEBUG").is_some() {
+        build.define("NDEBUG", None);
+    }
     build.includes(includes).files(files);
     build
 }
@@ -227,6 +230,12 @@ fn shim_build(includes: &[PathBuf]) -> cc::Build {
     build
 }
 
+/// Gives dependents' build scripts the include paths as `DEP_RE2_INCLUDE`.
+fn export_includes(includes: &[PathBuf]) {
+    let includes = env::join_paths(includes).expect("include paths");
+    println!("cargo::metadata=include={}", includes.display());
+}
+
 /// Links the system's RE2, found by pkg-config, under the shim.
 fn link_system() {
     let (min, max) = (
@@ -241,6 +250,7 @@ fn link_system() {
             .unwrap_or_else(|e| panic!("RU_RE2_ORACLE_SYSTEM=1: {e}"))
     };
     let includes = probe(false).include_paths;
+    export_includes(&includes);
     shim_build(&includes).compile("re2_oracle_shim");
     // After the shim's link directive, so that a static RE2 follows it.
     probe(true);
@@ -250,6 +260,7 @@ fn link_system() {
 fn link_source(re2: PathBuf) {
     let absl = fetch(&ABSEIL);
     let includes = [re2, absl];
+    export_includes(&includes);
     // Static archives must precede the archives they reference on the link
     // line, so compile (and therefore emit link directives) most-dependent
     // first.

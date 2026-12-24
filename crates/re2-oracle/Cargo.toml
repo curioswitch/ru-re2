@@ -13,6 +13,8 @@ links = "re2"
 re2 = ["sources"]
 # Expose the extracted sources to tools that read RE2 tests without linking RE2.
 sources = []
+# Compile RE2 and Abseil without their debug checks, for benchmarks.
+ndebug = []
 
 [build-dependencies]
 cc.workspace = true

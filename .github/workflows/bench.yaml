@@ -1,0 +1,61 @@
+name: Benchmark
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "src/**"
+      - "crates/re2-oracle/**"
+      - "crates/ru-re2-bench/**"
+      - "crates/ru-re2-cpp/**"
+      - "crates/ru-re2-python/**"
+      - "Cargo.*"
+      - ".github/workflows/bench.yaml"
+  # Pull requests only check that the benchmarks run.
+  pull_request:
+    paths:
+      - "crates/re2-oracle/**"
+      - "crates/ru-re2-bench/**"
+      - "crates/ru-re2-python/pyproject.toml"
+      - "crates/ru-re2-python/tests/test_benchmark.py"
+      - ".github/workflows/bench.yaml"
+  workflow_dispatch: {} # support manual runs
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  cpp:
+    name: C++
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Setup rust
+        run: rustup update
+      - uses: Swatinem/rust-cache@c19371144df3bb44fab255c43d04cbc2ab54d1c4 # v2.9.1
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: >-
+          cargo bench --locked -p ru-re2-bench --features re2 --
+          ${{ github.event_name == 'pull_request' && '--test' || '' }}
+
+  python:
+    name: Python
+    runs-on: ubuntu-26.04
+    defaults:
+      run:
+        working-directory: crates/ru-re2-python
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.14.0"
+          # The newest version that google-re2 has a wheel for.
+          python-version: "3.14"
+      - name: Setup rust
+        run: rustup update
+      - uses: Swatinem/rust-cache@c19371144df3bb44fab255c43d04cbc2ab54d1c4 # v2.9.1
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: uv run --locked poe ${{ github.event_name == 'pull_request' && 'test-bench' || 'bench' }}

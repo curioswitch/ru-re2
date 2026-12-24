@@ -4,6 +4,7 @@
 /crates/re2-oracle/third_party/
 
 __pycache__/
+.benchmarks/
 .mypy_cache/
 .pytest_cache/
 .ruff_cache/

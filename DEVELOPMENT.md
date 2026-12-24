@@ -12,6 +12,7 @@
 - `crates/re2-oracle/`, `crates/go-oracle/` and `crates/re2-unicode16/` provide
   the references for the five native fuzz targets in `fuzz/`. The Python
   target compares the bindings with the pinned google-re2 wheel.
+- `crates/ru-re2-bench/` benchmarks the C++ binding against RE2.
 - `crates/ru-re2-swap/` replaces RE2 with ru-re2 in a Bazel workspace.
 - `crates/xtask/` contains the code for `cargo make test-cpp` and `cargo make bazel`.
 
@@ -66,6 +67,17 @@ The native targets build RE2 from source with sanitizer flags, ignoring
 wheel in `target/fuzz-python`. To replay a failure with the same interpreter,
 run `bash fuzz/run.sh run python fuzz/artifacts/python/<file> --`.
 
+## Benchmarks
+
+| Command | What it compares |
+|---|---|
+| `cargo make bench` | The C++ binding with RE2, both built from source. Arguments go to Criterion, so `cargo make bench Compile` runs only the compile benchmarks. |
+| `cargo make python-bench` | The Python package with google-re2 and `re` |
+
+The cases come from [go-re2](https://github.com/wasilibs/go-re2) and RE2. The
+[benchmark workflow](https://github.com/curioswitch/ru-re2/actions/workflows/bench.yaml)
+runs both on every change to `main`, with the results in its logs.
+
 ## C++ checks
 
 | Command | What it checks |
@@ -97,7 +109,9 @@ Run Poe tasks from the same directory.
 | `uv run poe generate-stub` | Regenerate `ru_re2/_ru_re2.pyi` from the Rust bindings with maturin |
 | `uv run poe lint` | Run Ruff, Pyright, ty, mypy, Clippy, rustfmt and Tombi |
 | `uv run poe format` | Format Python, Rust and TOML files |
-| `uv run poe bench` | Install the optional google-re2 wheel and run benchmarks |
+| `uv run poe bench` | Install the optional google-re2 wheel, run the benchmarks and save the results in `.benchmarks/` |
+| `uv run poe bench-compare` | Compare the saved benchmark results |
+| `uv run poe test-bench` | Install the google-re2 wheel and run each benchmark once |
 
 To test wheels in `dist/` on your platform, run these commands from the
 repository root. The checker uses the `test` dependency group in a fresh

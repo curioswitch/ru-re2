@@ -38,6 +38,7 @@ args = [
   "--tests",
   "--bins",
   "--examples",
+  "--benches",
   "--",
   "-D",
   "warnings",
@@ -186,6 +187,11 @@ args = ["run", "--locked", "poe", "all"]
 [tasks.python.env]
 CARGO_PROFILE_RELEASE_DEBUG_ASSERTIONS = "true"
 CARGO_PROFILE_RELEASE_OVERFLOW_CHECKS = "true"
+
+[tasks.bench]
+description = "Benchmark the C++ binding against RE2 (needs a C++ compiler; arguments go to Criterion, such as a filter; results are noisy, so not part of check)"
+command = "cargo"
+args = ["bench", "--locked", "-p", "ru-re2-bench", "--features", "re2", "--", "${@}"]
 
 [tasks.python-bench]
 description = "Benchmark the Python package against google-re2 and re (needs uv; results are noisy, so not part of check)"
