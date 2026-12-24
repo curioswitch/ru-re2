@@ -21,5 +21,8 @@ lru = { version = "0.18.5", default-features = false }
 pyo3 = { workspace = true, features = ["experimental-inspect"] }
 ru-re2 = { workspace = true, features = ["__ru_re2_internal_ffi__"] }
 
+[build-dependencies]
+pyo3-build-config.workspace = true
+
 [lints]
 workspace = true

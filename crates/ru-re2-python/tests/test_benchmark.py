@@ -22,7 +22,6 @@ import pytest
 ALPHABET = string.ascii_lowercase
 EMAIL = r"[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}"
 HTTP = r"^(?:GET|POST) +([^ ]+) HTTP"
-MEDIUM = "[XYZ]ABCDEFGHIJKLMNOPQRSTUVWXYZ$"
 UNICODE = "héllo wörld 日本 "
 
 
@@ -91,7 +90,7 @@ MATCH = {
     "Easy0": ("ABCDEFGHIJKLMNOPQRSTUVWXYZ$", False),
     "Easy0i": ("(?i)ABCDEFGHIJklmnopqrstuvwxyz$", False),
     "Easy1": ("A[AB]B[BC]C[CD]D[DE]E[EF]F[FG]G[GH]H[HI]I[IJ]J$", False),
-    "Medium": (MEDIUM, False),
+    "Medium": ("[XYZ]ABCDEFGHIJKLMNOPQRSTUVWXYZ$", False),
     "Hard": ("[ -~]*ABCDEFGHIJKLMNOPQRSTUVWXYZ$", False),
     "Hard1": ("ABCD|CDEF|EFGH|GHIJ|IJKL|KLMN|MNOP|OPQR|QRST|STUV|UVWX|WXYZ", False),
     "onepass_regex": (r"(?s)\A.*\z", True),
@@ -239,10 +238,10 @@ def test_set(benchmark, impl, case):
     assert set(benchmark(patterns.Match, SET[case])) == expected
 
 
-@pytest.mark.parametrize("case", ["1K", "32K", "1M"])
+@pytest.mark.parametrize("case", ["1M"])
 def test_search_threaded(benchmark, impl, case):
-    """One search in each of 4 threads that share the regexp."""
-    regexp = impl.compile(MEDIUM)
+    """One search of the whole text in each of 4 threads that share the regexp."""
+    regexp = impl.compile(r"\d{3}-\d{4}x")
     texts = [random_text(SIZES[case])] * 4
     with ThreadPoolExecutor(max_workers=len(texts)) as executor:
         matches = benchmark(lambda: list(executor.map(regexp.search, texts)))

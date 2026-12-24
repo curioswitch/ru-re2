@@ -7,6 +7,8 @@ set -euo pipefail
 action=$1
 target=$2
 shift 2
+# Crash reports need the symbols that the release profile strips.
+export CARGO_PROFILE_RELEASE_STRIP=none
 # Prebuilt cargo-fuzz can default to musl rather than the host triple.
 triple="$(rustc +nightly -vV | sed -n 's/^host: //p')"
 if [[ $target != python ]]; then
