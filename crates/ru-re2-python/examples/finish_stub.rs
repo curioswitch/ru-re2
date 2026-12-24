@@ -17,7 +17,9 @@ const GROUP: &str = "    @overload
     @overload
     def group(self, group: int | str | bytes, /) -> AnyStr | None: ...
     @overload
-    def group(self, group: int | str | bytes, other: int | str | bytes, /, *groups: int | str | bytes) -> tuple[AnyStr | None, ...]:";
+    def group(  # noqa: D417 - documented as the runtime's *groups
+        self, group: int | str | bytes, other: int | str | bytes, /, *groups: int | str | bytes
+    ) -> tuple[AnyStr | None, ...]:";
 
 fn main() -> std::io::Result<()> {
     let path = "ru_re2/_ru_re2.pyi";

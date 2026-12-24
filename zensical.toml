@@ -1,0 +1,106 @@
+[project]
+site_name = "ru-re2"
+site_url = "https://curioswitch.github.io/ru-re2/"
+site_description = "Rust regex library for RE2 syntax, with C++ and Python bindings"
+site_author = "CurioSwitch"
+copyright = "&copy; CurioSwitch"
+repo_name = "ru-re2"
+repo_url = "https://github.com/curioswitch/ru-re2"
+edit_uri = "edit/main/docs/"
+nav = [
+  { "Home" = "index.md" },
+  { "Rust" = [
+    { "Usage" = "rust/usage.md" },
+    { "Options" = "rust/options.md" },
+    { "API Reference" = "https://docs.rs/ru-re2" },
+  ] },
+  { "C++" = [
+    { "Usage" = "cpp/usage.md" },
+    { "CMake" = "cpp/cmake.md" },
+    { "Bazel" = "cpp/bazel.md" },
+    { "Migrating from RE2" = "cpp/migrating.md" },
+  ] },
+  { "Python" = [
+    { "Usage" = "python/usage.md" },
+    { "Migrating from google-re2" = "python/migrating.md" },
+    { "API Reference" = "python/api.md" },
+  ] },
+]
+
+[project.validation]
+# mkdocstrings autorefs (`[`name`][module.name]`) are reported as unresolved
+# references by zensical.
+# https://github.com/zensical/zensical/issues/600
+unresolved_references = false
+
+[project.theme]
+features = [
+  "content.action.edit",
+  "content.code.copy",
+  "content.tabs.link",
+  "navigation.top",
+  "toc.follow",
+]
+
+[project.theme.icon]
+logo = "lucide/regex"
+repo = "fontawesome/brands/github"
+
+# Palette toggle for automatic mode
+[[project.theme.palette]]
+media = "(prefers-color-scheme)"
+toggle.icon = "lucide/sun-moon"
+toggle.name = "Switch to light mode"
+
+# Palette toggle for light mode
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to dark mode"
+
+# Palette toggle for dark mode
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to system preference"
+
+# Renders the "Thread safety" blocks in docstrings.
+[project.markdown_extensions.admonition]
+
+[project.markdown_extensions.attr_list]
+
+[project.markdown_extensions.md_in_html]
+
+[project.markdown_extensions.pymdownx.highlight]
+anchor_linenums = true
+line_spans = "__span"
+pygments_lang_class = true
+
+[project.markdown_extensions.pymdownx.inlinehilite]
+
+[project.markdown_extensions.pymdownx.superfences]
+
+[project.markdown_extensions.pymdownx.tabbed]
+alternate_style = true
+
+[project.plugins.mkdocstrings.handlers.python]
+inventories = ["https://docs.python.org/3/objects.inv"]
+paths = ["crates/ru-re2-python"]
+
+[project.plugins.mkdocstrings.handlers.python.options]
+# Read the type stub, so the docs build does not compile the extension.
+allow_inspection = false
+# Otherwise each line of a wrapped "Returns" section is a separate value.
+docstring_options = { returns_multiple_items = false }
+docstring_style = "google"
+extensions = [{ "scripts/griffe_extensions.py:StubOverloads" = {} }]
+heading_level = 3
+members_order = "source"
+overloads_only = true
+separate_signature = true
+show_root_heading = true
+show_signature_annotations = true
+show_source = false
+signature_crossrefs = true

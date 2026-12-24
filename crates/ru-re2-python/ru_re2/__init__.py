@@ -3,9 +3,10 @@
 
 """Search with RE2 patterns using the google-re2 API.
 
-Do not mutate search text while a search or finditer iterator is active.
-This includes writes through other views or threads. Concurrent writes
-can crash the interpreter.
+Thread safety:
+    The search text must not be mutated while a search or finditer iterator
+    is active. This includes writes through other views or threads.
+    Concurrent writes can crash the interpreter.
 """
 
 from __future__ import annotations

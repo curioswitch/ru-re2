@@ -45,6 +45,16 @@ impl Set {
 #[pymethods]
 impl Set {
     /// Create a set whose patterns match anywhere in the input.
+    ///
+    /// Args:
+    ///     options: An `Options` object or `re` flags.
+    ///     flags: The `re` flags. Cannot be combined with `options`.
+    ///
+    /// Returns:
+    ///     An empty set.
+    ///
+    /// Raises:
+    ///     ru_re2.error: If the options are invalid.
     #[staticmethod]
     #[pyo3(name = "SearchSet", signature = (options=None, flags=0))]
     fn search_set(
@@ -56,6 +66,16 @@ impl Set {
     }
 
     /// Create a set whose patterns match at the start of the input.
+    ///
+    /// Args:
+    ///     options: An `Options` object or `re` flags.
+    ///     flags: The `re` flags. Cannot be combined with `options`.
+    ///
+    /// Returns:
+    ///     An empty set.
+    ///
+    /// Raises:
+    ///     ru_re2.error: If the options are invalid.
     #[staticmethod]
     #[pyo3(name = "MatchSet", signature = (options=None, flags=0))]
     fn match_set(py: Python<'_>, options: Option<REOptions<'_, '_>>, flags: i64) -> PyResult<Self> {
@@ -63,6 +83,16 @@ impl Set {
     }
 
     /// Create a set whose patterns match the entire input.
+    ///
+    /// Args:
+    ///     options: An `Options` object or `re` flags.
+    ///     flags: The `re` flags. Cannot be combined with `options`.
+    ///
+    /// Returns:
+    ///     An empty set.
+    ///
+    /// Raises:
+    ///     ru_re2.error: If the options are invalid.
     #[staticmethod]
     #[pyo3(name = "FullMatchSet", signature = (options=None, flags=0))]
     fn full_match_set(
@@ -74,6 +104,15 @@ impl Set {
     }
 
     /// Adds a pattern and returns its index.
+    ///
+    /// Args:
+    ///     pattern: The `str` or `bytes` pattern to add.
+    ///
+    /// Returns:
+    ///     The index that `Match` returns for the pattern.
+    ///
+    /// Raises:
+    ///     ru_re2.error: If the pattern is invalid or `Compile` was already called.
     #[pyo3(name = "Add", signature = (pattern: "str | bytes"))]
     fn add(&self, pattern: &Bound<'_, PyAny>) -> PyResult<usize> {
         let source = pattern_snapshot(pattern)?;
@@ -92,6 +131,10 @@ impl Set {
     /// Compiles the set and consumes the builder, even on failure.
     ///
     /// Further calls to `Add` or `Compile` raise `ru_re2.error`.
+    ///
+    /// Raises:
+    ///     ru_re2.error: If the set requires more than `max_mem` or `Compile` was
+    ///         already called.
     #[pyo3(name = "Compile")]
     fn compile(&self) -> PyResult<()> {
         // Compile consumes the builder even on failure, as in RE2.
@@ -106,7 +149,19 @@ impl Set {
 
     /// Returns matching indices in ascending order, or `None` for no match.
     ///
-    /// Do not mutate text during the search.
+    /// Thread safety:
+    ///     The text must not be concurrently mutated during this operation.
+    ///
+    /// Args:
+    ///     text: The `str`, `bytes` or byte buffer to search.
+    ///
+    /// Returns:
+    ///     The indices of the matching patterns, or `None` if no pattern matches or
+    ///     `Compile` has not succeeded.
+    ///
+    /// Raises:
+    ///     BufferError: If `text` is a buffer but not a one-dimensional sequence of
+    ///         bytes.
     #[pyo3(name = "Match", signature = (text: "str | bytes"))]
     fn matches(&self, text: &Bound<'_, PyAny>) -> PyResult<Option<Vec<usize>>> {
         let source = SearchText::new(text)?;

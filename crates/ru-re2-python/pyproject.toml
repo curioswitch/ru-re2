@@ -28,7 +28,7 @@ classifiers = [
 dynamic = ["readme"]
 
 [project.urls]
-Documentation = "https://github.com/curioswitch/ru-re2/blob/main/crates/ru-re2-python/README.md"
+Documentation = "https://curioswitch.github.io/ru-re2/python/usage/"
 Homepage = "https://github.com/curioswitch/ru-re2"
 Issues = "https://github.com/curioswitch/ru-re2/issues"
 Source = "https://github.com/curioswitch/ru-re2"
@@ -45,6 +45,7 @@ dev = [
   { include-group = "test" },
 ]
 bench = ["google-re2==1.1.20261208"]
+docs = ["mkdocstrings-python==2.0.11", "zensical==0.1.7"]
 test = ["pytest==9.2.0", "pytest-benchmark==5.3.1"]
 
 [build-system]
@@ -112,16 +113,16 @@ sequence = ["format-python", "format-ext", "format-toml"]
 sequence = ["format-ruff-check", "format-ruff-format"]
 
 [tool.poe.tasks.format-ruff-check]
-cmd = "ruff check --fix --exit-zero . ../../scripts/check_wheels.py"
+cmd = "ruff check --fix --exit-zero . ../../scripts"
 
 [tool.poe.tasks.format-ruff-format]
-cmd = "ruff format . ../../scripts/check_wheels.py"
+cmd = "ruff format . ../../scripts"
 
 [tool.poe.tasks.format-ext]
 cmd = "cargo fmt -p ru-re2-python"
 
 [tool.poe.tasks.format-toml]
-cmd = "tombi format Cargo.toml pyproject.toml about.toml"
+cmd = "tombi format Cargo.toml pyproject.toml about.toml ../../zensical.toml"
 
 [tool.poe.tasks.lint]
 help = "Check Python, Rust and TOML files"
@@ -135,7 +136,7 @@ sequence = [
 ]
 
 [tool.poe.tasks.lint-ruff-check]
-cmd = "ruff check . ../../scripts/check_wheels.py"
+cmd = "ruff check . ../../scripts"
 
 [tool.poe.tasks.lint-types]
 help = "Check the public API, typing examples and wheel checker"
@@ -151,7 +152,7 @@ cmd = "ty check ru_re2 tests/test_typing.py ../../scripts/check_wheels.py"
 cmd = "mypy ru_re2 tests/test_typing.py ../../scripts/check_wheels.py"
 
 [tool.poe.tasks.lint-ruff-format]
-cmd = "ruff format --diff . ../../scripts/check_wheels.py"
+cmd = "ruff format --diff . ../../scripts"
 
 [tool.poe.tasks.lint-ext]
 sequence = ["lint-clippy", "lint-rustfmt"]
@@ -163,10 +164,10 @@ cmd = "cargo clippy --locked -p ru-re2-python --lib --example finish_stub -- -D 
 cmd = "cargo fmt -p ru-re2-python --check"
 
 [tool.poe.tasks.lint-toml-format]
-cmd = "tombi format --check Cargo.toml pyproject.toml about.toml"
+cmd = "tombi format --check Cargo.toml pyproject.toml about.toml ../../zensical.toml"
 
 [tool.poe.tasks.lint-toml-lint]
-cmd = "tombi lint Cargo.toml pyproject.toml about.toml"
+cmd = "tombi lint Cargo.toml pyproject.toml about.toml ../../zensical.toml"
 
 # The runtime tests intentionally pass invalid arguments. Check valid callers separately.
 [tool.pyright]

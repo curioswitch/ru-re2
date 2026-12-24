@@ -3,6 +3,8 @@
 
 //! Native implementation of the `ru_re2` Python package.
 
+#![expect(clippy::doc_markdown, reason = "Python docstrings")]
+
 mod cache;
 mod hints;
 mod offsets;
@@ -36,9 +38,10 @@ fn unsupported() -> PyErr {
 /// Pass re.I, re.S and re.M as flags or in place of options.
 /// String patterns and sets also accept re.U.
 ///
-/// Do not mutate search text while a search or finditer iterator is active.
-/// This includes writes through other views or threads. Concurrent writes
-/// can crash the interpreter.
+/// Thread safety:
+///     The search text must not be mutated while a search or finditer iterator
+///     is active. This includes writes through other views or threads.
+///     Concurrent writes can crash the interpreter.
 #[pymodule]
 pub mod _ru_re2 {
     use pyo3::IntoPyObjectExt;
@@ -59,8 +62,18 @@ pub mod _ru_re2 {
 
     /// Compile an RE2 pattern for repeated searches.
     ///
-    /// Pass an Options object or re flags. Invalid patterns and unsupported
-    /// options raise `ru_re2.error`.
+    /// Args:
+    ///     pattern: A `str` or `bytes` pattern. A compiled pattern is returned as is
+    ///         and cannot be combined with options.
+    ///     options: An `Options` object or `re` flags.
+    ///     flags: The `re` flags. Cannot be combined with `options`.
+    ///
+    /// Returns:
+    ///     The compiled pattern.
+    ///
+    /// Raises:
+    ///     ru_re2.error: If the pattern is invalid or requires more than `max_mem`,
+    ///         or if the options are invalid.
     #[pyfunction]
     #[pyo3(signature = (pattern, options=None, flags=0))]
     fn compile<'py>(
@@ -91,7 +104,23 @@ pub mod _ru_re2 {
 
     /// Return the first match anywhere in text, or None.
     ///
-    /// Do not mutate text during the search.
+    /// Thread safety:
+    ///     The text must not be concurrently mutated during this operation.
+    ///
+    /// Args:
+    ///     pattern: A `str` or `bytes` pattern, or a compiled pattern.
+    ///     text: The `str`, `bytes` or byte buffer to search.
+    ///     options: An `Options` object or `re` flags.
+    ///     flags: The `re` flags. Cannot be combined with `options`.
+    ///
+    /// Returns:
+    ///     The first match, or `None` if there is no match.
+    ///
+    /// Raises:
+    ///     ru_re2.error: If the pattern or options are invalid, or matching requires
+    ///         an additional matcher that exceeds `max_mem`.
+    ///     BufferError: If `text` is a buffer but not a one-dimensional sequence of
+    ///         bytes.
     #[pyfunction]
     #[pyo3(signature = (pattern, text, options=None, flags=0))]
     fn search<'py>(
@@ -105,7 +134,22 @@ pub mod _ru_re2 {
 
     /// Return a match at the start of text, or None.
     ///
-    /// Do not mutate text during the search.
+    /// Thread safety:
+    ///     The text must not be concurrently mutated during this operation.
+    ///
+    /// Args:
+    ///     pattern: A `str` or `bytes` pattern, or a compiled pattern.
+    ///     text: The `str`, `bytes` or byte buffer to search.
+    ///     options: An `Options` object or `re` flags.
+    ///     flags: The `re` flags. Cannot be combined with `options`.
+    ///
+    /// Returns:
+    ///     The match, or `None` if the start of `text` does not match.
+    ///
+    /// Raises:
+    ///     ru_re2.error: If the pattern or options are invalid.
+    ///     BufferError: If `text` is a buffer but not a one-dimensional sequence of
+    ///         bytes.
     #[pyfunction]
     #[pyo3(signature = (pattern, text, options=None, flags=0))]
     fn r#match<'py>(
@@ -119,7 +163,22 @@ pub mod _ru_re2 {
 
     /// Return a match covering all of text, or None.
     ///
-    /// Do not mutate text during the search.
+    /// Thread safety:
+    ///     The text must not be concurrently mutated during this operation.
+    ///
+    /// Args:
+    ///     pattern: A `str` or `bytes` pattern, or a compiled pattern.
+    ///     text: The `str`, `bytes` or byte buffer to search.
+    ///     options: An `Options` object or `re` flags.
+    ///     flags: The `re` flags. Cannot be combined with `options`.
+    ///
+    /// Returns:
+    ///     The match, or `None` if `text` as a whole does not match.
+    ///
+    /// Raises:
+    ///     ru_re2.error: If the pattern or options are invalid.
+    ///     BufferError: If `text` is a buffer but not a one-dimensional sequence of
+    ///         bytes.
     #[pyfunction]
     #[pyo3(signature = (pattern, text, options=None, flags=0))]
     fn fullmatch<'py>(
@@ -133,7 +192,23 @@ pub mod _ru_re2 {
 
     /// Yield non-overlapping matches in order, including empty matches.
     ///
-    /// Do not mutate text while the iterator is active.
+    /// Thread safety:
+    ///     The text must not be mutated while the iterator is active.
+    ///
+    /// Args:
+    ///     pattern: A `str` or `bytes` pattern, or a compiled pattern.
+    ///     text: The `str`, `bytes` or byte buffer to search.
+    ///     options: An `Options` object or `re` flags.
+    ///     flags: The `re` flags. Cannot be combined with `options`.
+    ///
+    /// Returns:
+    ///     An iterator over the matches.
+    ///
+    /// Raises:
+    ///     ru_re2.error: If the pattern or options are invalid, or matching requires
+    ///         an additional matcher that exceeds `max_mem`.
+    ///     BufferError: If `text` is a buffer but not a one-dimensional sequence of
+    ///         bytes.
     #[pyfunction]
     #[pyo3(signature = (pattern, text, options=None, flags=0))]
     fn finditer<'py>(
@@ -147,7 +222,25 @@ pub mod _ru_re2 {
 
     /// Return the matched text or captures for each non-overlapping match.
     ///
-    /// Do not mutate text during the search.
+    /// Thread safety:
+    ///     The text must not be concurrently mutated during this operation.
+    ///
+    /// Args:
+    ///     pattern: A `str` or `bytes` pattern, or a compiled pattern.
+    ///     text: The `str`, `bytes` or byte buffer to search.
+    ///     options: An `Options` object or `re` flags.
+    ///     flags: The `re` flags. Cannot be combined with `options`.
+    ///
+    /// Returns:
+    ///     A list with an item for each match. An item is the matched text if the
+    ///     pattern has no groups, the capture if it has one, or a tuple of captures
+    ///     if it has several. Groups that did not match are empty.
+    ///
+    /// Raises:
+    ///     ru_re2.error: If the pattern or options are invalid, or matching requires
+    ///         an additional matcher that exceeds `max_mem`.
+    ///     TypeError: If the type of `text` cannot be constructed without arguments,
+    ///         such as `memoryview`.
     #[pyfunction]
     #[pyo3(signature = (pattern, text, options=None, flags=0) -> "list[Any]")]
     fn findall<'py>(
@@ -161,7 +254,26 @@ pub mod _ru_re2 {
 
     /// Split text at matches, including captured separators in the result.
     ///
-    /// Do not mutate text during the search.
+    /// Thread safety:
+    ///     The text must not be concurrently mutated during this operation.
+    ///
+    /// Args:
+    ///     pattern: A `str` or `bytes` pattern, or a compiled pattern.
+    ///     text: The `str`, `bytes` or byte buffer to split.
+    ///     maxsplit: The maximum number of splits. Zero means no limit and a
+    ///         negative value means no splits.
+    ///     options: An `Options` object or `re` flags.
+    ///     flags: The `re` flags. Cannot be combined with `options`.
+    ///
+    /// Returns:
+    ///     The pieces of `text` and any captures between them. Captures that did not
+    ///     match are `None`.
+    ///
+    /// Raises:
+    ///     ru_re2.error: If the pattern or options are invalid, or matching requires
+    ///         an additional matcher that exceeds `max_mem`.
+    ///     BufferError: If `text` is a buffer but not a one-dimensional sequence of
+    ///         bytes.
     #[pyfunction]
     #[pyo3(signature = (pattern, text, maxsplit=0, options=None, flags=0) -> "list[AnyStr | Any]")]
     fn split<'py>(
@@ -174,9 +286,31 @@ pub mod _ru_re2 {
         Regexp::split(&compile(pattern, options, flags)?, text, maxsplit)
     }
 
-    /// Replace up to count matches using a template or callback. Zero means all matches.
+    /// Replace matches using a template or callback.
     ///
-    /// Do not mutate text during the search.
+    /// Thread safety:
+    ///     The text must not be concurrently mutated during this operation.
+    ///
+    /// Args:
+    ///     pattern: A `str` or `bytes` pattern, or a compiled pattern.
+    ///     repl: A replacement template, or a callable that takes a match and
+    ///         returns its replacement. A callable must not mutate `text`.
+    ///     text: The `str`, `bytes` or byte buffer to search.
+    ///     count: The maximum number of replacements. Zero means no limit and a
+    ///         negative value means no replacements.
+    ///     options: An `Options` object or `re` flags.
+    ///     flags: The `re` flags. Cannot be combined with `options`.
+    ///
+    /// Returns:
+    ///     The text with matches replaced.
+    ///
+    /// Raises:
+    ///     ru_re2.error: If the pattern or options are invalid, or matching requires
+    ///         an additional matcher that exceeds `max_mem`.
+    ///     IndexError: If the template refers to a group that does not exist.
+    ///     ValueError: If the template contains an invalid escape.
+    ///     TypeError: If the type of `text` cannot be constructed without arguments,
+    ///         such as `memoryview`.
     #[pyfunction]
     #[pyo3(signature = (pattern, repl, text, count=0, options=None, flags=0))]
     fn sub<'py>(
@@ -192,7 +326,29 @@ pub mod _ru_re2 {
 
     /// Return the result of `sub()` and the number of replacements as a pair.
     ///
-    /// Do not mutate text during the search.
+    /// Thread safety:
+    ///     The text must not be concurrently mutated during this operation.
+    ///
+    /// Args:
+    ///     pattern: A `str` or `bytes` pattern, or a compiled pattern.
+    ///     repl: A replacement template, or a callable that takes a match and
+    ///         returns its replacement. A callable must not mutate `text`.
+    ///     text: The `str`, `bytes` or byte buffer to search.
+    ///     count: The maximum number of replacements. Zero means no limit and a
+    ///         negative value means no replacements.
+    ///     options: An `Options` object or `re` flags.
+    ///     flags: The `re` flags. Cannot be combined with `options`.
+    ///
+    /// Returns:
+    ///     The text with matches replaced and the number of replacements.
+    ///
+    /// Raises:
+    ///     ru_re2.error: If the pattern or options are invalid, or matching requires
+    ///         an additional matcher that exceeds `max_mem`.
+    ///     IndexError: If the template refers to a group that does not exist.
+    ///     ValueError: If the template contains an invalid escape.
+    ///     TypeError: If the type of `text` cannot be constructed without arguments,
+    ///         such as `memoryview`.
     #[pyfunction]
     #[pyo3(signature = (pattern, repl, text, count=0, options=None, flags=0))]
     fn subn<'py>(
@@ -207,6 +363,12 @@ pub mod _ru_re2 {
     }
 
     /// Escape a string or byte sequence for use as literal text in an RE2 pattern.
+    ///
+    /// Args:
+    ///     pattern: The text to escape.
+    ///
+    /// Returns:
+    ///     The escaped text, as `str` for `str` input and `bytes` otherwise.
     #[pyfunction]
     fn escape<'py>(pattern: AnyStr<'_, 'py>) -> PyResult<AnyStrResult<'py>> {
         let pattern = pattern.0;
@@ -231,7 +393,10 @@ pub mod _ru_re2 {
         crate::cache::purge(py);
     }
 
-    /// Creating a Filter raises `NotImplementedError`.
+    /// The filter API of google-re2, which is not supported.
+    ///
+    /// Raises:
+    ///     NotImplementedError: Always, when creating a `Filter`.
     #[pyclass(module = "ru_re2._ru_re2")]
     struct Filter;
 
