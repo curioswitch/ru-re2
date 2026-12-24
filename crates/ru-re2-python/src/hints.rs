@@ -125,17 +125,17 @@ impl<'a, 'py> FromPyObject<'a, 'py> for AnyStr<'a, 'py> {
 }
 
 /// A match parameterized by the type of the searched text.
-pub(crate) struct MatchResult(pub(crate) Match);
+pub(crate) struct MatchResult<'py>(pub(crate) Bound<'py, Match>);
 
-impl<'py> IntoPyObject<'py> for MatchResult {
+impl<'py> IntoPyObject<'py> for MatchResult<'py> {
     type Target = Match;
     type Output = Bound<'py, Match>;
-    type Error = PyErr;
+    type Error = Infallible;
 
     const OUTPUT_TYPE: PyStaticExpr = type_hint_subscript!(Match::TYPE_HINT, AnyStr::INPUT_TYPE);
 
-    fn into_pyobject(self, py: Python<'py>) -> PyResult<Self::Output> {
-        self.0.into_pyobject(py)
+    fn into_pyobject(self, _py: Python<'py>) -> Result<Self::Output, Self::Error> {
+        Ok(self.0)
     }
 }
 

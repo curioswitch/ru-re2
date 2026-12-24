@@ -8,7 +8,7 @@ use pyo3::gc::PyVisit;
 use pyo3::intern;
 use pyo3::prelude::*;
 use pyo3::types::{PyBytes, PyDict, PyInt, PyList, PyString, PyTuple};
-use ru_re2::__re2::{self, Anchor, Engine};
+use ru_re2::__re2::{self, Anchor, Engine, SlotBuf};
 
 use crate::hints::{
     AnyStr, AnyStrResult, FindIterResult, Group, GroupIndex, MatchResult, Never, Pattern,
@@ -16,6 +16,7 @@ use crate::hints::{
 };
 use crate::options::{Options, UNICODE};
 use crate::scanner::{FindIter, Scanner};
+use crate::search::search;
 use crate::template::{self, Piece};
 use crate::text::{as_bytes, empty, pattern_snapshot, slice};
 use crate::{compile_error, unsupported};
@@ -137,35 +138,35 @@ impl Regexp {
 impl Regexp {
     /// Returns the first match between pos and endpos, or None.
     #[pyo3(signature = (text, pos: "int | None"=None, endpos: "int | None"=None))]
-    pub(crate) fn search(
-        slf: &Bound<'_, Self>,
+    pub(crate) fn search<'py>(
+        slf: &Bound<'py, Self>,
         text: AnyStr<'_, '_>,
         pos: Option<isize>,
         endpos: Option<isize>,
-    ) -> PyResult<Option<MatchResult>> {
-        Scanner::new(slf, &text.0, pos, endpos, Anchor::Unanchored)?.next_match(slf.py())
+    ) -> PyResult<Option<MatchResult<'py>>> {
+        search(slf, &text.0, pos, endpos, Anchor::Unanchored)
     }
 
     /// Returns a match starting at pos, or None.
     #[pyo3(signature = (text, pos: "int | None"=None, endpos: "int | None"=None))]
-    pub(crate) fn r#match(
-        slf: &Bound<'_, Self>,
+    pub(crate) fn r#match<'py>(
+        slf: &Bound<'py, Self>,
         text: AnyStr<'_, '_>,
         pos: Option<isize>,
         endpos: Option<isize>,
-    ) -> PyResult<Option<MatchResult>> {
-        Scanner::new(slf, &text.0, pos, endpos, Anchor::Start)?.next_match(slf.py())
+    ) -> PyResult<Option<MatchResult<'py>>> {
+        search(slf, &text.0, pos, endpos, Anchor::Start)
     }
 
     /// Returns a match covering the range from pos to endpos, or None.
     #[pyo3(signature = (text, pos: "int | None"=None, endpos: "int | None"=None))]
-    pub(crate) fn fullmatch(
-        slf: &Bound<'_, Self>,
+    pub(crate) fn fullmatch<'py>(
+        slf: &Bound<'py, Self>,
         text: AnyStr<'_, '_>,
         pos: Option<isize>,
         endpos: Option<isize>,
-    ) -> PyResult<Option<MatchResult>> {
-        Scanner::new(slf, &text.0, pos, endpos, Anchor::Both)?.next_match(slf.py())
+    ) -> PyResult<Option<MatchResult<'py>>> {
+        search(slf, &text.0, pos, endpos, Anchor::Both)
     }
 
     /// Yields non-overlapping matches between pos and endpos.
@@ -198,7 +199,9 @@ impl Regexp {
         let groups = slf.get().groups;
         while scanner.next_span(py, groups)?.is_some() {
             let item = |index| {
-                Ok::<_, PyErr>(group(text, scanner.spans[index])?.unwrap_or_else(|| empty.clone()))
+                Ok::<_, PyErr>(
+                    group(text, scanner.slots.group(index))?.unwrap_or_else(|| empty.clone()),
+                )
             };
             if groups <= 1 {
                 items.append(item(groups)?)?;
@@ -219,7 +222,7 @@ impl Regexp {
     ) -> PyResult<Bound<'py, PyList>> {
         let text = &text.0;
         let each = |scanner: &mut Scanner, pieces: &Bound<'py, PyList>| {
-            (scanner.spans[1..].iter()).try_for_each(|&span| pieces.append(group(text, span)?))
+            (scanner.slots.groups().skip(1)).try_for_each(|span| pieces.append(group(text, span)?))
         };
         Ok(Self::split_with(slf, text, maxsplit, false, each)?.0)
     }
@@ -264,7 +267,7 @@ impl Regexp {
                 Some(ref template) => template,
                 None => template.insert(template::parse(repl, slf.get())?),
             };
-            template::expand(template, text, &scanner.spans, pieces)
+            template::expand(template, text, &scanner.slots, pieces)
         };
         let (pieces, count) = Self::split_with(slf, text, count, literal.is_some(), each)?;
         let result = empty.call_method1(intern!(py, "join"), (pieces,))?;
@@ -358,7 +361,8 @@ pub struct Match {
     pub pos: usize,
     #[pyo3(get)]
     pub endpos: usize,
-    pub spans: Vec<Span>,
+    /// The offsets of each group in the text, in characters for a `str`.
+    pub slots: SlotBuf,
     /// Returns the group that ends furthest to the right.
     ///
     /// If groups end at the same offset, the lowest group number wins.
@@ -425,7 +429,7 @@ impl Match {
         py: Python<'py>,
         default: Option<&Bound<'py, PyAny>>,
     ) -> PyResult<Bound<'py, PyTuple>> {
-        let items = (1..self.spans.len()).map(|index| self.item(py, index, default));
+        let items = (1..=self.regexp.get().groups).map(|index| self.item(py, index, default));
         PyTuple::new(py, items.collect::<PyResult<Vec<_>>>()?)
     }
 
@@ -450,7 +454,7 @@ impl Match {
             Some(group) => self.regexp.get().index(&group.0)?,
             None => 0,
         };
-        Ok(self.spans[index].map_or((-1, -1), |(start, end)| {
+        Ok(self.slots.group(index).map_or((-1, -1), |(start, end)| {
             (start.cast_signed(), end.cast_signed())
         }))
     }
@@ -473,7 +477,7 @@ impl Match {
         let py = template.py();
         let pieces = PyList::empty(py);
         let template_pieces = template::parse(template, self.regexp.get())?;
-        template::expand(&template_pieces, self.text.bind(py), &self.spans, &pieces)?;
+        template::expand(&template_pieces, self.text.bind(py), &self.slots, &pieces)?;
         empty(template)?
             .call_method1(intern!(py, "join"), (pieces,))
             .map(AnyStrResult)
@@ -502,7 +506,7 @@ impl Match {
 
 impl Match {
     fn capture<'py>(&self, py: Python<'py>, index: usize) -> PyResult<Option<Bound<'py, PyAny>>> {
-        group(self.text.bind(py), self.spans[index])
+        group(self.text.bind(py), self.slots.group(index))
     }
 
     /// The text of a group, or `default` (else None) if it did not take part

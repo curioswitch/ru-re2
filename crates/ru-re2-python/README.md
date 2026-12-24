@@ -114,3 +114,6 @@ lists known differences to check when porting existing code from google-re2.
 | `abi3t-py315` (PEP 803) | 3.15 and later, with or without the GIL |
 
 Importing the module on a free-threaded build leaves the GIL disabled.
+
+The `cp314t` and `abi3t-py315` wheels allocate with `PyMem_RawMalloc`, so
+`tracemalloc` includes the memory that compiled patterns and searches use.
