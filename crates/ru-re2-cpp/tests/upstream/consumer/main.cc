@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 // Uses ru_re2::RE2 and the compat re2::RE2 from the installed packages in
 // one binary and one translation unit. ABSL_CHECK checks that re2::re2 brings
 // Abseil's libraries along, as RE2's own package does.

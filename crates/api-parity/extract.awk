@@ -1,3 +1,6 @@
+# Copyright (c) CurioSwitch (oss@curioswitch.org)
+# SPDX-License-Identifier: MIT
+
 # Prints one line per public item (and per trait impl) of one regex source
 # file. Run by regenerate.sh, which passes the file twice: the first pass
 # collects the file's public type names, the second prints.

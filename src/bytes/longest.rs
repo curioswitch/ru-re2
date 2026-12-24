@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Search arbitrary byte slices for the longest match at the leftmost
 //! position. See [`crate::longest`] for how it differs from
 //! [`crate::bytes::Regex`].

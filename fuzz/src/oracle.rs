@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Compile a pattern in RE2 and ru-re2 with equivalent options.
 //! Check unexpected compilation results against Go and the compatibility
 //! rules before comparing matches.
@@ -85,7 +88,7 @@ impl fmt::Debug for Context<'_> {
 
 impl Context<'_> {
     /// Returns this context with `text` in place of its text. It is used for
-    /// the masked text of row 16 (`loose_utf8`), which reproduces a
+    /// the masked text (`loose_utf8`), which reproduces a
     /// disagreement found on that text.
     #[must_use]
     pub fn with_text<'b>(&'b self, text: &'b [u8]) -> Context<'b> {
@@ -123,7 +126,7 @@ pub struct Compiled {
     pub cpp: cpp::Cpp,
     /// `None` under `latin1`, which only the `bytes` type has. It is also
     /// `None` if only the `bytes` type compiled the pattern, which happens
-    /// when the pattern reaches one of `regex`'s limits (row 3) in the `&str`
+    /// when the pattern reaches one of `regex`'s limits in the `&str`
     /// type's program only.
     pub string: Option<Box<dyn Api<Rewrite = String>>>,
 }

@@ -1,4 +1,4 @@
-# Exclusions from RE2's re2_test.cc, with the DESIGN.md row and reason.
-ProgramFanout.BigProgram	22	ProgramFanout and ReverseProgramFanout are deleted
-RE2.RegexpToStringLossOfAnchor	22	Regexp() is deleted
-RE2.Bug26356109	12	\C is a compile error but in Latin-1
+# Exclusions from RE2's re2_test.cc, with the reason.
+ProgramFanout.BigProgram	ProgramFanout and ReverseProgramFanout are deleted
+RE2.RegexpToStringLossOfAnchor	Regexp() is deleted
+RE2.Bug26356109	\C is a compile error but in Latin-1

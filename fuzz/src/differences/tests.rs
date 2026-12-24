@@ -1,6 +1,8 @@
-//! Tests that each filter fires on an instance of its row, using the row's
-//! example where it has one, and does not fire on a similar answer that the
-//! row does not explain.
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
+//! Tests that each filter fires on an instance of its rule, and does not fire
+//! on a similar answer that the rule does not explain.
 
 use std::ops::Range;
 
@@ -22,22 +24,23 @@ fn error_of(pattern: &str) -> String {
 
 #[test]
 fn unicode_class_and_case_fold_changes() {
-    // The rewrite decides the rows. A `C` escape gives row 1. Another escape
-    // or a changed case fold gives row 2. A pattern with both gives both.
-    let rows = |pattern: &str| {
-        let rows = Unicode16::new(pattern, &Options::default()).rows();
-        (unassigned_c(rows), unicode_version(rows))
+    // The rewrite decides the rules. A `C` escape gives `unassigned_c`. Another
+    // escape or a changed case fold gives `unicode_version`. A pattern with
+    // both gives both.
+    let rules = |pattern: &str| {
+        let rules = Unicode16::new(pattern, &Options::default()).rules();
+        (unassigned_c(rules), unicode_version(rules))
     };
-    assert_eq!(rows(r"\pC"), (true, false));
-    assert_eq!(rows(r"[^\P{C}]"), (true, false));
-    assert_eq!(rows(r"\pL"), (false, true));
-    assert_eq!(rows(r"(?i)\x{1C89}"), (false, true));
-    assert_eq!(rows(r"\pC\p{Greek}"), (true, true));
-    assert_eq!(rows(r"a\x{1C89}"), (false, false));
-    // A capture name belongs to neither row. ru-re2 rejects every name
+    assert_eq!(rules(r"\pC"), (true, false));
+    assert_eq!(rules(r"[^\P{C}]"), (true, false));
+    assert_eq!(rules(r"\pL"), (false, true));
+    assert_eq!(rules(r"(?i)\x{1C89}"), (false, true));
+    assert_eq!(rules(r"\pC\p{Greek}"), (true, true));
+    assert_eq!(rules(r"a\x{1C89}"), (false, false));
+    // A capture name belongs to neither rule. ru-re2 rejects every name
     // outside `[A-Za-z0-9_]`, as Go does, so no name depends on the Unicode
     // tables.
-    assert_eq!(rows("(?P<\u{1C89}>a)"), (false, false));
+    assert_eq!(rules("(?P<\u{1C89}>a)"), (false, false));
     assert!(Regex::new("(?P<\u{1C89}>a)").is_err());
 }
 
@@ -166,7 +169,7 @@ fn step_over_a_surrogate() {
 fn any_byte_escape() {
     let options = Options::default();
     let rejects = |pattern: &str, re2, ours: &str| rejects_any_byte(pattern, &options, re2, ours);
-    // The row's example, which RE2 accepts, in both types.
+    // RE2 accepts this pattern, and both types reject it.
     let ours = error_of(r"^\C$");
     assert_eq!(ours, ANY_BYTE);
     let bytes = ru_re2::bytes::Regex::new(r"^\C$").expect_err("invalid");
@@ -243,7 +246,7 @@ fn named_groups_under_never_capture() {
 #[test]
 fn utf8_boundaries() {
     let text = "x\u{e9}x".as_bytes();
-    // The row's example: RE2's `\B` matches at 2..2, where `Regex` finds
+    // RE2's `\B` matches at 2..2, where `Regex` finds
     // nothing.
     let none: Option<Range<usize>> = None;
     assert!(str_char_boundary(true, text, &[Some(2..2)], &none, || None));
@@ -284,7 +287,7 @@ fn utf8_boundaries() {
 
 #[test]
 fn incomplete_and_overlong_utf8() {
-    // The row's example: `.` on ED A0 80, where RE2 matches 0..3.
+    // RE2's `.` matches ED A0 80 at 0..3.
     assert!(loose_utf8(b"\xED\xA0\x80", &[Some(0..3)], false));
     assert!(loose_utf8(
         b"a\xF4\x90\x80\x80b",

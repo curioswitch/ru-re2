@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Ports of RE2's C++ tests, and ru-re2's own tests of RE2 syntax, options
 //! and program sizes.
 //!

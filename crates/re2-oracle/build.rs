@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Fetch the pinned RE2 sources and build the C++ test shim.
 //!
 //! The `sources` feature downloads RE2. The `re2` feature also builds the

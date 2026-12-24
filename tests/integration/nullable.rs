@@ -1,5 +1,8 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Check capture priority when repeated expressions can match the empty
-//! string (DESIGN.md, row 19). Expected spans come from Go 1.27.4.
+//! string. Expected spans come from Go 1.27.4.
 
 use std::ops::Range;
 

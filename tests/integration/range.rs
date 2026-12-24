@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Range searches for the C++ and Python bindings.
 
 use ru_re2::__re2::build_engine;

@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Preserve the context and capture semantics of the translated pattern in
 //! both regex backends. Keep the original for nesting checks and size estimates.
 

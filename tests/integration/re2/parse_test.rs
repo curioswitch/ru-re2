@@ -1,13 +1,18 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
+// Includes work from:
+//
+// Copyright 2006 The RE2 Authors.  All Rights Reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+
 //! Port of RE2's `re2/testing/parse_test.cc`.
 //!
 //! The tables have the parse tree that RE2 expects for each pattern, but only
 //! compilation is checked. The comparisons of trees and of `ToString` are
 //! skipped because ru-re2 has no `Regexp` (DIFFERENCES.md#c). `syntax.rs`
 //! checks how patterns like these match.
-
-// Copyright 2006 The RE2 Authors.  All Rights Reserved.
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file.
 
 use std::ffi::CStr;
 

@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Case folding tests. They check that:
 //!
 //! - All of RE2's 15.1.0 fold pairs are Unicode 16.0.0 pairs.
@@ -135,7 +138,7 @@ fn re2_pairs_are_unicode16_pairs() {
         );
         let rewritten = re2_unicode16::rewrite(&format!(r"\x{{{c:X}}}"), &FOLD).expect("rewrites");
         assert_eq!(
-            rewritten.rows.unicode_version,
+            rewritten.rules.unicode_version,
             old != new,
             "{c:X}: {old:X?} {new:X?}"
         );

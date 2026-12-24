@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 use std::ffi::c_int;
 
 use crate::ffi::RawOptions;

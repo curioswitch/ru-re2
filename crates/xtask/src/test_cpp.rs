@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Checks that the C++ header compiles without warnings, then builds the C++
 //! library with `CMake` and runs RE2's C++ tests and the install test.
 

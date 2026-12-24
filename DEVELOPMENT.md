@@ -15,8 +15,7 @@
 - `crates/ru-re2-swap/` replaces RE2 with ru-re2 in a Bazel workspace.
 - `crates/xtask/` contains the code for `cargo make test-cpp` and `cargo make bazel`.
 
-[DESIGN.md](DESIGN.md) describes the architecture, compatibility checks and
-dependency upgrade procedure.
+[DESIGN.md](DESIGN.md) describes the architecture and the pattern translations.
 
 ## Checks
 
@@ -31,7 +30,7 @@ and run the tasks defined in `Makefile.toml`.
 | Command | What it checks |
 |---|---|
 | `cargo make check` | Runs `lint`, `test`, `test-fuzz`, `test-cpp`, `bazel` and `python` |
-| `cargo make lint` | Clippy, rustfmt and rustdoc, including private items |
+| `cargo make lint` | Clippy, rustfmt, rustdoc including private items, and license headers with [HawkEye](https://github.com/fast/hawkeye) |
 | `cargo make test` | Tests for `ru-re2`, `ru-re2-cpp` and `ru-re2-swap`, `no_std` and API compatibility on Linux, macOS and Windows |
 | `cargo make coverage` | Measures the standard tests with cargo-llvm-cov and llvm-tools-preview |
 | `cargo make test-asan` | Tests for `ru-re2` and `ru-re2-cpp` under AddressSanitizer (nightly with rust-src) |
@@ -58,9 +57,8 @@ verify pinned RE2 and Abseil sources.
 | `FUZZ_SECONDS=60 cargo make fuzz` | Runs all six targets with nightly Rust, cargo-fuzz, Clang, Go 1.27 and uv |
 | `FUZZ_TARGETS=python cargo make fuzz` | Compares the Python bindings with google-re2 using the search seeds and dictionary |
 
-Every difference from RE2 must have a row in the
-[difference rules](DESIGN.md#104-difference-rules). The exhaustive tests are marked
-`#[ignore]` because of their size.
+Every difference from RE2 that the fuzz targets can reach must have a rule in
+`fuzz/src`. The exhaustive tests are marked `#[ignore]` because of their size.
 
 To run selected fuzz targets, use `FUZZ_TARGETS="search set" cargo make fuzz`.
 The native targets build RE2 from source with sanitizer flags, ignoring
@@ -113,7 +111,7 @@ uv run scripts/check_wheels.py dist/*.whl
 tests the package on Linux, macOS and Windows.
 The [release workflow](https://github.com/curioswitch/ru-re2/blob/main/.github/workflows/release-python.yaml)
 builds and tests wheels and builds a source distribution. Each includes
-the RE2 attribution in `NOTICE.txt` and Rust dependency licenses generated
+the RE2 and `regex` attributions in `NOTICE.txt` and Rust dependency licenses generated
 by cargo-about. For a local release build, run this command in
 `crates/ru-re2-python` before invoking maturin.
 

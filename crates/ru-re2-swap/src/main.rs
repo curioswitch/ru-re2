@@ -1,5 +1,8 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Replaces RE2 with ru-re2 in a Bazel workspace, using the overrides from
-//! README.md (DESIGN.md section 8.4). Bazel commands that run in the workspace
+//! README.md. Bazel commands that run in the workspace
 //! afterwards use ru-re2.
 //!
 //! 1. Appends overrides for `re2` and `ru-re2` to `MODULE.bazel`.

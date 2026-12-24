@@ -1,7 +1,10 @@
+# Copyright (c) CurioSwitch (oss@curioswitch.org)
+# SPDX-License-Identifier: MIT
+
 load("@rules_cc//cc:cc_library.bzl", "cc_library")
 load("@rules_rust//rust:defs.bzl", "rust_library", "rust_static_library")
 
-# ru-re2 for Bazel (DESIGN.md section 8.5).
+# ru-re2 for Bazel.
 
 rust_library(
     name = "ru_re2_rust",
@@ -81,7 +84,7 @@ cc_library(
 )
 
 # re2/re2.h, re2/set.h and re2/stringpiece.h: RE2's API in namespace
-# re2::ru_re2_v0, with RE2's abseil dependencies (section 8.4). The module
+# re2::ru_re2_v0, with RE2's abseil dependencies. The module
 # re2 in crates/ru-re2-cpp/compat/bazel aliases this target.
 cc_library(
     name = "re2_compat",

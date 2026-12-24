@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Check when Go can resolve a discrepancy with RE2 before the harness
 //! applies the individual compatibility rules.
 
@@ -13,7 +16,7 @@ use re2_oracle::{Anchor as Re2Anchor, Regex as Re2};
 
 mod bytes_inside;
 mod first_error;
-mod rows;
+mod rules;
 mod unicode17;
 
 fn spans(pairs: &[(usize, usize)]) -> Vec<Option<Range<usize>>> {
@@ -101,7 +104,7 @@ fn nullable_loop_priority() {
     assert!(explains(pattern, text, search.clone(), &ours, false));
     assert!(
         explains(pattern, text, search.clone(), &ours, true),
-        "row 19 too"
+        "nullable_loop_priority too"
     );
     // Neither RE2 nor Go gives this answer.
     assert!(!explains(pattern, text, search, &[(0, 0), (0, 1)], false));

@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Helpers shared by the tests: compiling with RE2 under the
 //! rewriter's options, and comparing a single-code-point pattern's set.
 

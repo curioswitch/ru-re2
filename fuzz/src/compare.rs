@@ -1,7 +1,11 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Compare captures and match sequences against the selected RE2 pattern.
 //!
 //! [`Subject`] checks discrepancies against Go and the rules in
-//! `DESIGN.md` §10.4. The helpers here reproduce RE2's iteration, UTF-8 boundary checks and searches on malformed input.
+//! [`crate::differences`]. The helpers here reproduce RE2's iteration, UTF-8
+//! boundary checks and searches on malformed input.
 
 use std::ops::Range;
 
@@ -66,7 +70,7 @@ pub(crate) fn iterate(
     matches
 }
 
-/// Row 15's prediction (`str_char_boundary`): the answer of a `&str` regex
+/// The `str_char_boundary` prediction: the answer of a `&str` regex
 /// to RE2's search of `range` of `text`.
 ///
 /// - If all of RE2's positions are on character boundaries, this is RE2's
@@ -90,8 +94,8 @@ pub fn on_boundaries(re2: &Regex, text: &[u8], range: Range<usize>) -> Option<Sp
     None
 }
 
-/// Row 15's prediction for iterating. It returns RE2's matches in `text` as
-/// [`re2_matches`] finds them, with each search continued as
+/// The `str_char_boundary` prediction for iterating. It returns RE2's
+/// matches in `text` as [`re2_matches`] finds them, with each search continued as
 /// [`on_boundaries`] does.
 #[must_use]
 pub fn matches_on_boundaries(re2: &Regex, text: &[u8]) -> Vec<Spans> {
@@ -117,7 +121,7 @@ pub fn whole(matches: &[Spans]) -> Vec<Range<usize>> {
 
 /// The number of spans to compare in each match, including the whole match.
 /// Returns `None` if the numbers of groups are not as expected. They are the
-/// same, except that ru-re2 has none with `never_capture` (row 14).
+/// same, except that ru-re2 has none with `never_capture`.
 #[must_use]
 pub fn same_groups(re2: usize, ours: usize, options: &Options) -> Option<usize> {
     let expected = if options.never_capture { 0 } else { re2 };
@@ -194,9 +198,9 @@ pub fn loose_utf8_text(
 }
 
 /// Whether RE2's matches when iterating over `text` (`in_text`) and over its
-/// masked form (`in_masked`) are the same, or first differ as row 16 says.
-/// That means either RE2's match in `text` holds a loose sequence, or RE2
-/// stepped over a rune in `text` that it steps into in the masked text.
+/// masked form (`in_masked`) are the same, or first differ at a loose
+/// sequence. That means either RE2's match in `text` holds a loose sequence,
+/// or RE2 stepped over a rune in `text` that it steps into in the masked text.
 fn loose_iteration(text: &[u8], in_text: &[Spans], in_masked: &[Spans]) -> bool {
     if in_text == in_masked {
         return true;

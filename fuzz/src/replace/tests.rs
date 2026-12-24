@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Verify that known differences in captures explain only the exact
 //! replacement bytes produced by those captures.
 
@@ -112,11 +115,11 @@ fn highest_group_of_a_rewrite() {
 
 #[test]
 fn string_replacements_respect_utf8_boundaries() {
-    // DESIGN.md row 15's example. RE2 replaces the empty match inside
+    // RE2 replaces the empty match inside
     // the `é`. The `&str` type replaces none, so its outputs are the text.
     let expected = (false, true, false);
     assert_eq!(verdicts(r"\B", "x\u{E9}x", r"<\0>", true), [expected; 2]);
-    // Row 15 does not apply to the `bytes` type.
+    // This does not apply to the `bytes` type.
     assert_eq!(
         verdicts(r"\B", "x\u{E9}x", r"<\0>", false),
         [(true, false, false); 2]
@@ -125,7 +128,7 @@ fn string_replacements_respect_utf8_boundaries() {
 
 #[test]
 fn unassigned_code_points_at_utf8_boundaries() {
-    // Row 15 combined with the rewrite: `\PC` does not match U+0378 in
+    // `str_char_boundary` with the rewrite: `\PC` does not match U+0378 in
     // ru-re2.
     let found = verdicts(r"\PC?\B", "x\u{378}\u{E9}x", r"<\0>", true);
     assert_eq!(found, [(false, true, false); 2]);
@@ -182,7 +185,7 @@ fn replacements_must_preserve_nonempty_matches() {
 
 #[test]
 fn rewrite_checked_with_ours_count() {
-    // Row 14: RE2 keeps the named group under `never_capture`, and ru-re2
+    // RE2 keeps the named group under `never_capture`, and ru-re2
     // does not. Validate `\1` against ru-re2's count.
     let options = Options {
         never_capture: true,

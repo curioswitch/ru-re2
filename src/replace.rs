@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Replacement methods shared by the string and byte APIs.
 
 use alloc::borrow::Cow;

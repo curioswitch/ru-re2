@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Declarations of `go/oracle.go`'s exports.
 
 use std::ffi::{c_char, c_int, c_void};

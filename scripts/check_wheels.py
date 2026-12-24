@@ -1,3 +1,6 @@
+# Copyright (c) CurioSwitch (oss@curioswitch.org)
+# SPDX-License-Identifier: MIT
+
 # /// script
 # requires-python = ">=3.11"
 # dependencies = []

@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Byte searches, including invalid UTF-8 and Latin-1.
 
 use std::ops::Range;

@@ -1,3 +1,6 @@
+# Copyright (c) CurioSwitch (oss@curioswitch.org)
+# SPDX-License-Identifier: MIT
+
 """Behavior that differs from google-re2."""
 
 from __future__ import annotations

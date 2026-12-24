@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Call the C++ interface through `shim/cpp.cc`. The build script links
 //! the `ru_re2` wrappers to the same Rust implementation used by the
 //! direct C ABI tests.

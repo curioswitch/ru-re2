@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! `regex::bytes::Regex` and the types its methods return.
 
 use std::borrow::Cow;

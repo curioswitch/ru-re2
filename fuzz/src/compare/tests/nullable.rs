@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Check repetitions that can match the empty string. When Go abstains,
 //! require the earliest start, an RE2 match for the entire span, and
 //! captures from a search that actually entered a nullable loop.
@@ -273,7 +276,7 @@ fn unrelated_loop_cannot_excuse_an_invalid_capture_without_go() {
     let searched = Searched::new((pattern, &DEFAULT), search, false);
     assert_eq!(searched.re2, Some(spans(&[(0, 2), (1, 2)])));
     // The original branch also agrees with the marked VM. That alone
-    // cannot justify a row 19 exception unless the loop participated.
+    // cannot justify an exception unless the loop participated.
     assert!(!searched.explains(searched.ours.as_ref()));
     for wrong in [spans(&[(0, 2), (0, 1)]), spans(&[(0, 2), UNSET])] {
         with_subject(pattern, DEFAULT, text, false, |subject| {
@@ -374,7 +377,7 @@ fn without_go_re2_must_accept_the_reported_span() {
             true,
             &[(0, 0); 2],
         ),
-        // Row 2: in Unicode 16.0.0 `ƛ` folds to U+A7DC, which RE2 does not
+        // In Unicode 16.0.0 `ƛ` folds to U+A7DC, which RE2 does not
         // match.
         (
             "(?:(?:^|(?i:ƛ))*)+?(?i:ƛ)",
@@ -391,7 +394,7 @@ fn without_go_re2_must_accept_the_reported_span() {
             true,
             &[(0, 0), UNSET, UNSET],
         ),
-        // Row 14: only group 0 is compared.
+        // Only group 0 is compared.
         (
             r"(?P<n>((?:^*|a*)*))",
             NEVER_CAPTURE,
@@ -428,7 +431,7 @@ fn without_go_re2_must_accept_the_reported_span() {
             assert!(!searched.explains(Some(&elsewhere)), "{pattern} {string}");
         }
     }
-    // Row 15: RE2 matches from inside the `é`, and the `&str` type starts at
+    // RE2 matches from inside the `é`, and the `&str` type starts at
     // the next character.
     let (pattern, text) = (r"(?:(?:\b|a)*)+?", "éab".as_bytes());
     let ours = Str(ru_re2::Regex::new(pattern).expect("valid"));

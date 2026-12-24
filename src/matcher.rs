@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Leftmost-longest search, shared by the `longest` modules and the bindings.
 //!
 //! `regex` has no setting for it, so this uses `regex-automata` directly.

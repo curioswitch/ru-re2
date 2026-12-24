@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Tests that errors map to the right RE2 codes by type, and that the public
 //! API keeps its messages.
 

@@ -1,8 +1,11 @@
-//! Fast tests of the rewriter: identity, the scanner, the rows, errors, the
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
+//! Fast tests of the rewriter: identity, the scanner, the rules, errors, the
 //! data it embeds.
 
 use super::common::{re2, re2_find, re2_rewrite};
-use re2_unicode16::{Options, Rows, rewrite};
+use re2_unicode16::{Options, Rules, rewrite};
 
 const FOLD: Options = Options {
     case_insensitive: true,
@@ -137,8 +140,8 @@ fn fold_changed_atoms() {
             result.pattern
         );
         assert_eq!(
-            result.rows,
-            Rows {
+            result.rules,
+            Rules {
                 unassigned_c: false,
                 unicode_version: true
             },
@@ -249,31 +252,31 @@ fn literal_option() {
 }
 
 #[test]
-fn rows() {
-    let c = Rows {
+fn rules() {
+    let c = Rules {
         unassigned_c: true,
         unicode_version: false,
     };
-    let version = Rows {
+    let version = Rules {
         unassigned_c: false,
         unicode_version: true,
     };
-    let both = Rows {
+    let both = Rules {
         unassigned_c: true,
         unicode_version: true,
     };
-    for (pattern, options, rows) in [
+    for (pattern, options, rules) in [
         (r"\pC", Options::default(), c),
         (r"[\P{^C}]", Options::default(), c),
         (r"\p{Cc}", Options::default(), version),
         (r"\pC\pL", Options::default(), both),
         (r"\pC\x{19B}", FOLD, both),
         (r"\pC\x{19B}", Options::default(), c),
-        (r"abc", FOLD, Rows::default()),
+        (r"abc", FOLD, Rules::default()),
     ] {
         assert_eq!(
-            rewrite(pattern, &options).expect("rewrites").rows,
-            rows,
+            rewrite(pattern, &options).expect("rewrites").rules,
+            rules,
             "{pattern:?}"
         );
     }

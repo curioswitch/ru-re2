@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Exercise the C ABI used by the C++ wrapper. Compare compilation, capture
 //! offsets and set searches directly. Replay the steps of `GlobalReplace`
 //! to identify the first search that differs from RE2.

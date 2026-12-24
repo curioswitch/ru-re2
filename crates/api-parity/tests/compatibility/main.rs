@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Run the same examples against ru-re2 and, with `--features upstream`,
 //! `regex`. Each crate uses its own replacement syntax. After upgrading
 //! `regex`, run `regenerate.sh` to update the list of tested methods.

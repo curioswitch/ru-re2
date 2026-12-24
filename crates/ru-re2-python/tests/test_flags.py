@@ -1,3 +1,6 @@
+# Copyright (c) CurioSwitch (oss@curioswitch.org)
+# SPDX-License-Identifier: MIT
+
 """Test the Python `re` flags supported by ru-re2."""
 
 from __future__ import annotations

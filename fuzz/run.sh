@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Copyright (c) CurioSwitch (oss@curioswitch.org)
+# SPDX-License-Identifier: MIT
+
 # Run one target with its own dependencies and sanitizer settings.
 set -euo pipefail
 action=$1

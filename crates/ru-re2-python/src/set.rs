@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Python pattern sets and their shared compiled matcher.
 
 use std::sync::{Mutex, OnceLock};

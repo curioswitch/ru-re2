@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Declarations of the shim in `shim/re2_oracle.h`.
 
 use std::ffi::{c_char, c_int, c_void};

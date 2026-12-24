@@ -1,3 +1,6 @@
+# Copyright (c) CurioSwitch (oss@curioswitch.org)
+# SPDX-License-Identifier: MIT
+
 """Threads sharing a regexp, a Set, an iterator and texts.
 
 On a free-threaded Python the threads run at the same time. Each thread must

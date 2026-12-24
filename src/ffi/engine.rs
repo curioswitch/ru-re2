@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Range searches for ru-re2's bindings, implementing RE2's
 //! `Match(text, startpos, endpos, anchor)`.
 //!

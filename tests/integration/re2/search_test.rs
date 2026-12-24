@@ -1,11 +1,16 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
+// Includes work from:
+//
+// Copyright 2006-2007 The RE2 Authors.  All Rights Reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+
 //! Port of RE2's `re2/testing/search_test.cc` and of the parts of
 //! `re2/testing/tester.cc` that it uses. RE2 compares its engines with each
 //! other. This port compares the string, byte and range searches, and checks
 //! them against the matches that RE2 finds.
-
-// Copyright 2006-2007 The RE2 Authors.  All Rights Reserved.
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file.
 
 use ru_re2::__re2::{Encoding, Options};
 use ru_re2_test::{Anchor, Pair};

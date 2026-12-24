@@ -1,3 +1,11 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
+// Includes work from:
+//
+// Copyright (c) 2014 The Rust Project Developers
+// Licensed under the MIT license that can be found in the NOTICE.txt file.
+
 //! Search strings and byte slices using RE2 regular expressions.
 //!
 //! Use `ru-re2` when a schema, configuration format or API specifies RE2

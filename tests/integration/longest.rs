@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! The leftmost-longest types. `fuzz/tests` compares their matches with RE2.
 
 use std::borrow::Cow;

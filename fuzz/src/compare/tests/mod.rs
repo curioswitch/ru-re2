@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 use std::ops::Range;
 
 use super::{
@@ -42,7 +45,7 @@ fn re2_matches_are_global_replaces() {
     let matches = re2_matches(&re2, text, false);
     assert_eq!(whole(&matches), [0..0, 2..2]);
     assert_eq!(re2.global_replace(text, b"-"), ("-é-".into(), 2));
-    // DESIGN.md row 16's example. RE2 also steps over a surrogate, and
+    // An encoded surrogate. RE2 also steps over a surrogate, and
     // the `bytes` type does not.
     let text = b"\xED\xA0\x80";
     assert_eq!(whole(&re2_matches(&re2, text, false)), [0..0, 3..3]);
@@ -70,7 +73,7 @@ fn re2_matches_are_global_replaces() {
 
 #[test]
 fn loose_utf8_text_masks() {
-    // DESIGN.md row 16's example, with the text after it.
+    // An encoded surrogate, with text after it.
     let text = b"\xED\xA0\x80a";
     let (re2, ours) = (
         Re2::new(".").expect("valid"),
@@ -153,7 +156,7 @@ fn subject_explains_str_boundaries() {
         let ours = ours.map(|span| vec![Some(span)]);
         subject.explains(&regex, unanchored(text), usize::MAX, ours.as_ref())
     };
-    // Row 15, for the `&str` type only. RE2's `\B` on "x\u{e9}x" matches at
+    // For the `&str` type only. RE2's `\B` on "x\u{e9}x" matches at
     // 2..2, and the search continued on boundaries finds nothing.
     assert!(explains(r"\B", "x\u{e9}x", true, None));
     assert!(!explains(r"\B", "x\u{e9}x", false, None));
@@ -167,7 +170,6 @@ fn subject_explains_str_boundaries() {
 
 #[test]
 fn on_boundaries_continues_or_gives_up() {
-    // DESIGN.md row 15's examples.
     let re2 = Re2::new(r"\B").expect("valid");
     let text = "x\u{e9}x".as_bytes();
     assert_eq!(on_boundaries(&re2, text, 0..4), None);
@@ -218,13 +220,13 @@ fn subject_explains_iterations() {
         };
         subject.explains_iter(&regex, usize::MAX, &spans(ours))
     };
-    // Row 15: RE2's 2..2 is dropped and the rest are kept.
+    // RE2's 2..2 is dropped and the rest are kept.
     let text = "x\u{e9}x  ";
     assert!(explains(r"\B", text, true, &[(5, 5), (6, 6)]));
     assert!(!explains(r"\B", text, true, &[(5, 5)]));
     assert!(!explains(r"\B", text, true, &[]));
     assert!(!explains(r"\B", text, false, &[(5, 5), (6, 6)]));
-    // No row applies, so RE2's own matches are no excuse.
+    // No rule applies, so RE2's own matches are no excuse.
     assert!(!explains(r"\B", text, false, &[(2, 2), (5, 5), (6, 6)]));
 }
 
@@ -235,7 +237,7 @@ fn only_never_capture_can_drop_groups() {
     assert_eq!(same_groups(2, 1, &options), None);
     assert_eq!(same_groups(2, 0, &options), None);
     assert_eq!(same_groups(0, 1, &options), None);
-    // Row 14: RE2 keeps named groups.
+    // RE2 keeps named groups.
     let never_capture = Options {
         never_capture: true,
         ..Options::default()
@@ -340,7 +342,7 @@ fn full_match_uses_assertion_context() {
     // The rewrite needs the word character after the range for the boundary.
     let (pattern, text) = (r"\pL\b", "\u{1C89}a");
     let rewrite = Unicode16::new(pattern, &Options::default());
-    let rewrite = rewrite.regex().expect("row 2 rewrites `\\pL`");
+    let rewrite = rewrite.regex().expect("the rewrite expands `\\pL`");
     let both = re2_oracle::Anchor::Both;
     assert_eq!(
         rewrite.match_spans(text.as_bytes(), 0, 3, both),

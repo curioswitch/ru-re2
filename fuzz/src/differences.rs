@@ -1,4 +1,7 @@
-//! Check discrepancies against the rules in `DESIGN.md` §10.4.
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
+//! Check discrepancies against the rules for known differences.
 //!
 //! Use the most specific comparison available. For example, retry a string
 //! search at the next character boundary. Compare capture ranges even when
@@ -14,7 +17,7 @@ use std::ops::Range;
 use crate::input::Options;
 #[cfg(feature = "libfuzzer")]
 use re2_oracle::SetMatchError;
-use re2_unicode16::Rows;
+use re2_unicode16::Rules;
 
 pub(crate) use scan::{first_any_byte, go_accepts_name, name_ranges, overflowing_repeats};
 
@@ -51,29 +54,29 @@ fn regex_limit(error: &str) -> bool {
             && summary(error) == "exceed the maximum number of nested parentheses/brackets (250)")
 }
 
-/// Row 1, `unassigned_c`: `\p{C}` in ru-re2 is `regex`'s `Other`, which
-/// includes unassigned code points. True if the rewrite for rows 1 and 2
-/// replaced a `C` escape. `rows` comes from
-/// [`crate::unicode::Unicode16::rows`]. The comparators then use RE2 on the
+/// `unassigned_c`: `\p{C}` in ru-re2 is `regex`'s `Other`, which
+/// includes unassigned code points. True if the Unicode rewrite
+/// replaced a `C` escape. `rules` comes from
+/// [`crate::unicode::Unicode16::rules`]. The comparators then use RE2 on the
 /// rewritten pattern as the reference (`compare::Subject::reference`).
 /// ru-re2 must give exactly its answers, and nothing else is excused.
 #[must_use]
-pub fn unassigned_c(rows: Rows) -> bool {
-    rows.unassigned_c
+pub fn unassigned_c(rules: Rules) -> bool {
+    rules.unassigned_c
 }
 
-/// Row 2, `unicode_version`: ru-re2 uses Unicode 16.0.0 classes and case
+/// `unicode_version`: ru-re2 uses Unicode 16.0.0 classes and case
 /// folding. RE2 uses 15.1.0. True if
-/// the rewrite for rows 1 and 2 (see [`unassigned_c`]) replaced another
+/// the Unicode rewrite (see [`unassigned_c`]) replaced another
 /// Unicode escape or an atom whose case folding changed. Capture names
-/// do not belong to this row. ru-re2 accepts only `[A-Za-z0-9_]` in them, as
+/// do not belong to this rule. ru-re2 accepts only `[A-Za-z0-9_]` in them, as
 /// Go does, so Go's verdict decides.
 #[must_use]
-pub fn unicode_version(rows: Rows) -> bool {
-    rows.unicode_version
+pub fn unicode_version(rules: Rules) -> bool {
+    rules.unicode_version
 }
 
-/// Row 3, `limits`: ru-re2 uses `regex`'s size and nesting limits. True if
+/// `limits`: ru-re2 uses `regex`'s size and nesting limits. True if
 /// a compile disagreement comes from one of the two limits. That means RE2
 /// compiled the pattern or rejected it as too large, and ru-re2 either
 /// rejected it for a `regex` limit or compiled it.
@@ -106,7 +109,7 @@ fn any_outside(pattern: &str, found: impl Fn(Token) -> bool) -> bool {
     Outside::new(pattern).any(|(_, token)| found(token))
 }
 
-/// Row 8, `set_out_of_memory`: ru-re2 sets never run out of memory. True
+/// `set_out_of_memory`: ru-re2 sets never run out of memory. True
 /// if RE2's `Set::Compile` failed or its `Set::Match` failed with
 /// `kOutOfMemory`. When `compiled` is false, the search result `matched`
 /// reports `kNotCompiled`.
@@ -153,7 +156,7 @@ pub fn rune_len(text: &[u8]) -> usize {
 
 /// Checks whether the first discrepancy follows a step over a rune in `text`
 /// (`in_text`) that is a step into it in the masked text (`in_masked`). RE2
-/// steps over a surrogate after an empty match (row 16).
+/// steps over a surrogate after an empty match.
 #[must_use]
 pub fn loose_utf8_step(text: &[u8], in_text: &[Range<usize>], in_masked: &[Range<usize>]) -> bool {
     // Without a different match, one list is a prefix of the other.
@@ -178,7 +181,7 @@ fn steps_into_rune(text: &[u8], previous: Option<&Range<usize>>, next: &Range<us
     len > 1 && at < next.start && next.start < at + len
 }
 
-/// Row 26, `latin1_paren_message`: under `latin1`, RE2 ends a `missing )`
+/// `latin1_paren_message`: under `latin1`, RE2 ends a `missing )`
 /// or `unexpected )` error with the Latin-1 pattern it was given
 /// (`re2/parse.cc`, `whole_regexp_`). The oracle decodes those bytes as
 /// UTF-8, lossily. ru-re2 ends the error with the pattern's characters.
@@ -221,8 +224,8 @@ pub fn rejects_any_byte(
 
 /// Whether `pattern` has an error before byte `at` that ru-re2 shares with
 /// Go and RE2 does not have. There are two such errors: a capture name
-/// outside `[A-Za-z0-9_]` (row 6) and a repeat count of 1,000,000,000 or
-/// more (row 20). ru-re2 reports such an error if it comes first.
+/// outside `[A-Za-z0-9_]` and a repeat count of 1,000,000,000 or
+/// more. ru-re2 reports such an error if it comes first.
 #[must_use]
 pub fn go_error_before(pattern: &str, at: usize) -> bool {
     let name = name_ranges(pattern)
@@ -263,7 +266,7 @@ pub fn inside_character<'s>(
 
 /// The length of the loose sequence at the start of `text`, if there is
 /// one. A loose sequence is a malformed UTF-8 sequence that RE2 matches as
-/// one character (row 16). It is one of these, with all its continuation
+/// one character. It is one of these, with all its continuation
 /// bytes:
 ///
 /// - an overlong three- or four-byte form (`E0 80..9F`, `F0 80..8F`)
@@ -292,7 +295,7 @@ fn loose_sequences(text: &[u8]) -> impl Iterator<Item = Range<usize>> + '_ {
 }
 
 /// Checks whether an RE2 byte match consumed a malformed UTF-8 sequence
-/// as a single character (row 16). A malformed sequence elsewhere in the
+/// as a single character. A malformed sequence elsewhere in the
 /// input cannot explain a discrepancy.
 #[must_use]
 pub fn loose_utf8<'s>(
@@ -307,7 +310,7 @@ pub fn loose_utf8<'s>(
         })
 }
 
-/// Row 16's prediction. Returns `text` with the first byte of each loose
+/// The `loose_utf8` prediction. Returns `text` with the first byte of each loose
 /// sequence replaced by `FF`, or `None` if `text` has no loose sequence.
 /// RE2 on the masked text behaves like a `bytes::Regex` on `text`. Neither
 /// matches an `FF` byte or a lone continuation byte except with `\C`, and

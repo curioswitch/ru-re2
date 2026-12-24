@@ -1,3 +1,11 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
+// Includes work from:
+//
+// Copyright (c) 2014 The Rust Project Developers
+// Licensed under the MIT license that can be found in the NOTICE.txt file.
+
 //! Pattern translation and search settings shared by the Rust API and ru-re2's bindings.
 
 use alloc::boxed::Box;

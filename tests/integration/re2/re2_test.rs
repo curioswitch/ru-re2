@@ -1,3 +1,12 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
+// Includes work from:
+//
+// Copyright 2002-2009 The RE2 Authors.  All Rights Reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+
 //! Port of RE2's `re2/testing/re2_test.cc` to the Rust API. The C++ library
 //! runs the file itself, but for the tests in
 //! `crates/ru-re2-cpp/tests/upstream/manifest.txt`.
@@ -11,10 +20,6 @@
 //! `FullMatchTypeTests`, `FloatingPointFullMatchTypes`,
 //! `ImplicitConversions`, `LazyRE2`, `NullVsEmptyString`,
 //! `NullVsEmptyStringSubmatches` and `InitNULL`.
-
-// Copyright 2002-2009 The RE2 Authors.  All Rights Reserved.
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file.
 
 use std::ffi::CStr;
 use std::ops::Range;

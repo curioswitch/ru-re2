@@ -1,3 +1,6 @@
+# Copyright (c) CurioSwitch (oss@curioswitch.org)
+# SPDX-License-Identifier: MIT
+
 """Type-check representative uses of the public API with all three checkers."""
 
 from __future__ import annotations

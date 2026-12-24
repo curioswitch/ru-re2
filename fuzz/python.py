@@ -1,3 +1,6 @@
+# Copyright (c) CurioSwitch (oss@curioswitch.org)
+# SPDX-License-Identifier: MIT
+
 """Differential checks for the Python bindings, loaded once by python.rs."""
 
 import importlib
@@ -74,8 +77,8 @@ def result(match):
 
 
 class Expected(re2._Regexp):
-    """google-re2's bulk methods over the expected matches and groups. Row 14
-    gives ru_re2 fewer groups than google-re2 has."""
+    """google-re2's bulk methods over the expected matches and groups. With
+    never_capture, ru_re2 has fewer groups than google-re2."""
 
     groups = groupindex = None
 
@@ -88,7 +91,7 @@ class Expected(re2._Regexp):
 
 
 def loop_priority(google, expected, data, match, spans):
-    """Row 19. `spans` is the replay of a search in which a nullable loop took
+    """`spans` is the replay of a search in which a nullable loop took
     part, or None. It decides the end and the captures if it starts where
     google-re2's match does and google-re2 accepts its whole span."""
     if (
@@ -103,7 +106,7 @@ def loop_priority(google, expected, data, match, spans):
 def expected_matches(google, expected, text, method, start, end, replay):
     """Yield each match that ru_re2 must find, as a match object for the bulk
     methods and as the result that ru_re2 must report."""
-    # Row 15. Ask google-re2 for byte offsets, including for a Latin-1
+    # Ask google-re2 for byte offsets, including for a Latin-1
     # pattern on str. Resume after a rejected start, even if the rejected
     # match would have consumed a valid, later start.
     if isinstance(text, str):
@@ -148,13 +151,13 @@ def expected_matches(google, expected, text, method, start, end, replay):
 def compare(google, ours, text, method, start, end, replay, rewritten):
     groups = google.groups
     names = google.groupindex
-    if google.options.never_capture:  # Row 14.
+    if google.options.never_capture:  # Drops named groups too.
         groups, names = 0, {}
     same("groups", groups, ours.groups)
     same("groupindex", names, ours.groupindex)
 
     if rewritten is not None:
-        # Use the same Unicode 16 reference as the native targets (rows 1-2).
+        # Use the same Unicode 16 reference as the native targets.
         options = google.options
         options.literal = False
         google = re2.compile(

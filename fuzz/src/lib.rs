@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Shared input decoding and reference checks for the fuzz targets.
 //!
 //! [`input`] defines the seed format. The `libfuzzer` feature enables the

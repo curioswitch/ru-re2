@@ -1,3 +1,6 @@
+# Copyright (c) CurioSwitch (oss@curioswitch.org)
+# SPDX-License-Identifier: MIT
+
 """Regression tests for argument handling, iteration and object lifetimes."""
 
 from __future__ import annotations

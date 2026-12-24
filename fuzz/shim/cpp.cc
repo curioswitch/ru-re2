@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 // C functions over the C++ wrapper's RE2 (crates/ru-re2-cpp/cpp, in
 // namespace ru_re2), for fuzz/src/cpp.rs. Spans are byte offsets from the
 // start of the text. An unset group has SIZE_MAX for both ends.

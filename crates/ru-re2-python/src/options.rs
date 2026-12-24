@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Python options and the subset of re flags accepted by `ru_re2`.
 
 use pyo3::prelude::*;

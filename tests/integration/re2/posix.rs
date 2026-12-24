@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! RE2's `posix_syntax`, `longest_match` and the options that depend on them.
 //! `longest.rs` tests the Rust types for `longest_match`. `fuzz/tests/posix.rs`
 //! compares all of them with RE2 on generated patterns.

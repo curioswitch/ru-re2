@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Check that byte searches retain empty matches inside UTF-8 characters.
 //! Go can only find the next match on a character boundary.
 
@@ -77,8 +80,7 @@ fn bytes_search_takes_no_rune_answer() {
                 })
             };
             assert!(!explains(false), "bytes {text} {width}");
-            // The `&str` type never reports a position inside a character
-            // (row 15).
+            // The `&str` type never reports a position inside a character.
             assert!(explains(true), "&str {text} {width}");
         }
     }
@@ -143,7 +145,7 @@ fn bytes_replace_takes_no_rune_answer() {
 /// are accepted, in an iteration and a search.
 #[test]
 fn bytes_takes_go_with_the_matches_inside() {
-    // RE2 takes the first `a` (row 19). `\B` holds inside the `é`.
+    // RE2 takes the first `a`. `\B` holds inside the `é`.
     let (pattern, text) = (r"((?:^*|a*)*)(?:^|\B)", "aaéb");
     let twice = |pairs: &[Pair]| -> Vec<Spans> {
         let both = |&pair: &Pair| spans(&[pair, pair]);

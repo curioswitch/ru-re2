@@ -1,3 +1,6 @@
+# Copyright (c) CurioSwitch (oss@curioswitch.org)
+# SPDX-License-Identifier: MIT
+
 """The crates ru-re2 depends on, for Bazel, at Cargo.lock's versions."""
 
 # Each crate's features and dependencies, as Cargo builds them for

@@ -1,4 +1,7 @@
-# ru-re2 for C++ (DESIGN.md section 8.5). This builds:
+# Copyright (c) CurioSwitch (oss@curioswitch.org)
+# SPDX-License-Identifier: MIT
+
+# ru-re2 for C++. This builds:
 # - The Rust part of the C++ binding, built with Corrosion.
 # - The C++ wrapper ru_re2::ru_re2 (ru_re2/re2.h, namespace ru_re2), which
 #   calls Rust through a private C ABI.

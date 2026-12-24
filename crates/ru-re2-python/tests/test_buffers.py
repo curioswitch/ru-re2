@@ -1,3 +1,6 @@
+# Copyright (c) CurioSwitch (oss@curioswitch.org)
+# SPDX-License-Identifier: MIT
+
 """Byte buffers, text subclasses and input lifetimes."""
 
 from __future__ import annotations

@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Parse Python replacement templates and expand capture references.
 //!
 //! `\1` through `\99`, `\g<1>` and `\g<name>` refer to groups. Three octal
@@ -60,7 +63,7 @@ pub fn parse(template: &Bound<'_, PyAny>, regexp: &Regexp) -> PyResult<Vec<Piece
             let escape = part(&bytes[token.clone()])?;
             let decoded = decode.call1((&escape,))?;
             // The decoders read a non-ASCII character as the Latin-1 text of
-            // its UTF-8 bytes. DESIGN.md row 24 keeps the original text
+            // its UTF-8 bytes. ru-re2 keeps the original text
             // instead, but the decoder still ran, so it warns as it does in
             // google-re2.
             let ascii = bytes[token].is_ascii();

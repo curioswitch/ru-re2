@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Map Go syntax errors to the corresponding RE2 codes and messages.
 
 use std::fmt;

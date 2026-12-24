@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Compare which patterns compile and whether they match.
 //! Check the original verdict and error message even for large patterns.
 //! For matching, use the same Unicode reference and Go oracle as the other

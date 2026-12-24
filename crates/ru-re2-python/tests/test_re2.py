@@ -1,11 +1,16 @@
+# Copyright (c) CurioSwitch (oss@curioswitch.org)
+# SPDX-License-Identifier: MIT
+
+# Includes work from:
+#
+# Copyright 2019 The RE2 Authors.  All Rights Reserved.
+# Use of this source code is governed by a BSD-style
+# license that can be found in the LICENSE file.
+
 """Port of RE2's `python/re2_test.py`.
 
 Cases that the other test files cover are left out.
 """
-
-# Copyright 2019 The RE2 Authors.  All Rights Reserved.
-# Use of this source code is governed by a BSD-style
-# license that can be found in the LICENSE file.
 
 from __future__ import annotations
 

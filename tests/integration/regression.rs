@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Regression cases from differential testing and upstream regex issues.
 
 use ru_re2::{Error, Regex, RegexBuilder, bytes};

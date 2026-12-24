@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 // C++ wrapper regressions and compatibility differences, run alongside
 // the upstream RE2 tests.
 

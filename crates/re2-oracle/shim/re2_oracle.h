@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 // C interface to the pinned RE2 library for tests.
 //
 // Inputs use a pointer and byte count. A null pointer is valid only for an

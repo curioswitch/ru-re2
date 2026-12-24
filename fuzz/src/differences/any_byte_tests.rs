@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Check that the filter for `\C` respects error order. An invalid capture
 //! name or overflowing repetition earlier in the pattern takes precedence.
 
@@ -20,7 +23,7 @@ fn errors(pattern: &str) -> [String; 2] {
 fn rejects_any_byte_only_as_the_first_error() {
     let options = Options::default();
     // RE2 accepts each pattern. ru-re2 and Go report the earlier error, so a
-    // `\C` error would be a regression, which the row must not hide.
+    // `\C` error would be a regression, which the rule must not hide.
     for (pattern, first) in [
         (r"(?P<é>a)\C", "invalid named capture group: (?P<é>"),
         (r"(?P<中>x)(\C)", "invalid named capture group: (?P<中>"),

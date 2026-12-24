@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Compares `posix_syntax`, `longest_match` and the options that depend on
 //! them with RE2 on generated patterns, for the bindings and the Rust API. The
 //! fuzz targets vary the same options, but need libFuzzer and more time.
@@ -178,7 +181,7 @@ fn text(random: &mut Random) -> String {
 }
 
 /// Compares the searches of one compiled pattern on random texts and ranges.
-/// The ranges start and end between characters (DESIGN.md row 16).
+/// The ranges start and end between characters.
 fn check_searches(random: &mut Random, re2: &Re2, engine: &Engine, context: &str) {
     let groups = engine.group_count();
     assert_eq!(groups, re2.number_of_capturing_groups() + 1, "{context}");
@@ -291,7 +294,7 @@ fn check_rust(
     } else {
         check!(bytes.build(), text => text.as_bytes());
     }
-    // The `&str` type does not have Latin-1. DESIGN.md row 15: RE2 can
+    // The `&str` type does not have Latin-1. RE2 can
     // match `\B` inside a character.
     if latin1 || pattern.contains(r"\B") {
         return;
@@ -327,7 +330,7 @@ fn check_patterns(mut random: Random, count: usize) -> (usize, usize) {
         } else {
             structured(&mut random, 4)
         };
-        // DESIGN.md row 14.
+        // RE2 keeps named groups under `never_capture`.
         options.never_capture &= options.posix_syntax || !pattern.contains("(?P<n>");
         let context = format!("{pattern:?} with {options:?}");
         let re2 = Re2::with_options(pattern.as_bytes(), &re2_options(&options));

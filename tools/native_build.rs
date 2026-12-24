@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Shared by the two oracles and the fuzz harness. Clippy, rust-analyzer
 //! and docs.rs need the declarations, but never link the native archives.
 

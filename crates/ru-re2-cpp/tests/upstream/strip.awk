@@ -1,3 +1,6 @@
+# Copyright (c) CurioSwitch (oss@curioswitch.org)
+# SPDX-License-Identifier: MIT
+
 # The Bazel version of strip.cmake. Prints RE2's re2_test.cc (the second
 # file) without #include "re2/regexp.h" and without each TEST that the
 # manifest (the first file) lists. Fails if a listed TEST is missing.

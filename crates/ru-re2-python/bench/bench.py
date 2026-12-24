@@ -1,4 +1,7 @@
-"""Benchmark ru-re2 against google-re2 and `re` (DESIGN.md §11).
+# Copyright (c) CurioSwitch (oss@curioswitch.org)
+# SPDX-License-Identifier: MIT
+
+"""Benchmark ru-re2 against google-re2 and `re`.
 
 For each criterion it prints the measured ratio and the ratio the criterion
 needs, and it exits with status 1 if any criterion fails. Every search gets a

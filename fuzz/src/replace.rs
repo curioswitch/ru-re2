@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Check replacement output when the engines choose different matches.
 //!
 //! [`Subject::explains`] and [`Subject::explains_iter`] validate the match

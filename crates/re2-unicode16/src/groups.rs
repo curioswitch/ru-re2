@@ -1,3 +1,12 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
+// Includes work from:
+//
+// Copyright 2008 The RE2 Authors.  All Rights Reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+
 //! The names RE2 accepts in `\p{...}` and `[[:...:]]`.
 
 /// The general categories and scripts of RE2's `unicode_groups.cc`, in its

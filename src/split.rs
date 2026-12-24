@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! `Split` and `SplitN`. Each module with its own `Matches` type loads this
 //! file.
 

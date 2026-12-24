@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Shared LRU of compiled patterns. Keys hash and compare the immutable
 //! contents of Python strings and bytes in Rust without copying them.
 

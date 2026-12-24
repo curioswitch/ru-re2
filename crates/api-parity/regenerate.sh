@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Copyright (c) CurioSwitch (oss@curioswitch.org)
+# SPDX-License-Identifier: MIT
+
 # Regenerates regex-1.13-api.txt, the list of regex 1.13's public items and
 # trait impls. Review the diff and extend the consumer tests when upgrading.
 #

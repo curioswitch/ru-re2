@@ -1,5 +1,7 @@
-//! An estimate of RE2's `ProgramSize` and `ReverseProgramSize` (DESIGN.md
-//! §8.3).
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
+//! An estimate of RE2's `ProgramSize` and `ReverseProgramSize`.
 //!
 //! Callers such as Envoy use these to reject a pattern that is too large.
 //! `regex` has no matching program, so this adds up the instructions that

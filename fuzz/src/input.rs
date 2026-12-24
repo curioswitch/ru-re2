@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Binary input format shared by the search, iteration, replacement, set
 //! and Python targets. Use [`encode`] or [`encode_set`] to create a seed.
 //!

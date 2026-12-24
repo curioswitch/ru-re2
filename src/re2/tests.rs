@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 use super::translate;
 use super::unicode_groups::UNICODE_GROUPS;
 

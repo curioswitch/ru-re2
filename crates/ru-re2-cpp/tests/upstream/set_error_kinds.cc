@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 // Tests the ErrorKind that RE2::Set::Match reports for each failure of the C
 // ABI. No input makes the real library panic, so this file links set.cc against
 // its own C ABI, whose searches return `result`.

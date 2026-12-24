@@ -1,13 +1,18 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
+// Includes work from:
+//
+// Copyright 2008 The RE2 Authors.  All Rights Reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+
 //! Port of RE2's `re2/testing/random_test.cc` and of the random parts of its
 //! generators, with RE2's seeds and counts.
 //!
 //! C++ specifies the numbers of `std::minstd_rand0`, but not how
 //! `std::uniform_int_distribution` uses them. This port uses them as libc++
 //! does, so its cases are those of RE2's test when built with libc++.
-
-// Copyright 2008 The RE2 Authors.  All Rights Reserved.
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file.
 
 use super::{EGREP_OPS, Patterns, apply, check_all, letters, variants};
 

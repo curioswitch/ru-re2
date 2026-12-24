@@ -1,3 +1,6 @@
+// Copyright (c) CurioSwitch (oss@curioswitch.org)
+// SPDX-License-Identifier: MIT
+
 //! Check whether a difference in capture spans is expected.
 //!
 //! First compare with Go, supplementing byte searches with empty matches
@@ -24,7 +27,7 @@ pub struct Subject<'a> {
     pub options: &'a Options,
     /// Whether the spans came from the `&str` type.
     pub string: bool,
-    /// The oracle for rows 1 and 2, for `pattern` with `options`.
+    /// The Unicode 16 oracle, for `pattern` with `options`.
     pub unicode: &'a Unicode16<'a>,
     /// Go's `regexp` for the same pattern and options. Its answers are also
     /// accepted.
@@ -42,18 +45,18 @@ pub struct Reference<'r> {
 }
 
 impl Subject<'_> {
-    /// Returns the regex that ru-re2 must answer as, apart from row 19.
+    /// Returns the regex that ru-re2 must answer as, nullable loops aside.
     /// `re2` is RE2's regex for the pattern, possibly already rewritten.
     ///
     /// # Panics
     ///
-    /// Panics if the rewriter reports a row but its rewrite is the original
+    /// Panics if the rewriter reports a rule but its rewrite is the original
     /// pattern. Only a capture name that RE2 rejects does that, and ru-re2
     /// compiled the pattern, so it accepts no name that RE2 rejects.
     #[must_use]
     pub fn reference<'r>(&'r self, re2: &'r Regex) -> Reference<'r> {
-        let rows = self.unicode.rows();
-        if !differences::unassigned_c(rows) && !differences::unicode_version(rows) {
+        let rules = self.unicode.rules();
+        if !differences::unassigned_c(rules) && !differences::unicode_version(rules) {
             return Reference {
                 regex: re2,
                 rewritten: false,
@@ -61,7 +64,7 @@ impl Subject<'_> {
         }
         let regex = self.unicode.regex().unwrap_or_else(|| {
             panic!(
-                "re2-unicode16 reports {rows:?} for a pattern it does not rewrite\tpattern={:?}",
+                "re2-unicode16 reports {rules:?} for a pattern it does not rewrite\tpattern={:?}",
                 self.unicode.pattern(),
             )
         });
@@ -73,7 +76,7 @@ impl Subject<'_> {
 
     /// Whether this subject's type may report `spans`, which are the
     /// reference's. The `&str` type never reports a position inside a
-    /// character (row 15). Where the spans have one, only the row's
+    /// character. Where the spans have one, only the `str_char_boundary`
     /// prediction can explain its answer.
     pub(crate) fn may_report<'s>(
         &self,
