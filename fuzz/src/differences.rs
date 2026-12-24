@@ -6,8 +6,7 @@
 //!
 //! Unicode differences are handled before the search by expanding the
 //! reference pattern. For repetitions that can match the empty string,
-//! check the leftmost start and validate the reported spans when Go
-//! cannot provide an independent result.
+//! check the leftmost start and validate the reported spans.
 
 use std::ops::Range;
 
@@ -42,13 +41,13 @@ pub fn summary(error: &str) -> &str {
 }
 
 /// Returns true if the `regex` crate rejected a pattern for its compiled
-/// size or nesting depth. The C ABI reports the size limit with RE2's
-/// message.
+/// size or for nesting past the default limit. The C ABI reports the size
+/// limit with RE2's message.
 fn regex_limit(error: &str) -> bool {
     error == RE2_TOO_LARGE
         || error.starts_with("Compiled regex exceeds size limit of ")
         || (error.starts_with("regex parse error:")
-            && summary(error).starts_with("exceed the maximum number of nested"))
+            && summary(error) == "exceed the maximum number of nested parentheses/brackets (250)")
 }
 
 /// Row 1, `unassigned_c`: `\p{C}` in ru-re2 is `regex`'s `Other`, which

@@ -407,13 +407,12 @@ fn slots() {
 fn group_names_and_sizes() {
     let re = compile("(?P<x>a)(b)(?P<1y>c)(?P<x>d)");
     let name = |index| {
-        let (mut len, mut refers) = (0, false);
-        // SAFETY: a live handle, and a length and a flag to write.
-        let name =
-            unsafe { ru_re2_internal_group_name(re.0, index, &raw mut len, &raw mut refers) };
+        let mut len = 0;
+        // SAFETY: a live handle, and a length to write.
+        let name = unsafe { ru_re2_internal_group_name(re.0, index, &raw mut len) };
         // SAFETY: a name of `len` bytes.
         let text = || unsafe { slice::from_raw_parts(name.cast::<u8>(), len) };
-        (!name.is_null()).then(|| (text(), refers))
+        (!name.is_null()).then(text)
     };
     // SAFETY: a live handle.
     assert_eq!(unsafe { ru_re2_internal_num_captures(re.0) }, 4);
@@ -421,10 +420,10 @@ fn group_names_and_sizes() {
     let expected = [
         None,
         None,
-        Some((&b"x"[..], true)),
+        Some(&b"x"[..]),
         None,
-        Some((b"1y", true)),
-        Some((b"x", false)),
+        Some(b"1y"),
+        Some(b"x"),
         None,
     ];
     assert_eq!(names, expected);
@@ -433,6 +432,13 @@ fn group_names_and_sizes() {
     unsafe {
         assert_eq!(ru_re2_internal_program_size(plus.0), 6);
         assert_eq!(ru_re2_internal_reverse_program_size(plus.0), 6);
+    }
+    // Only the reverse program is anchored.
+    let end = compile("a+$");
+    // SAFETY: a live handle.
+    unsafe {
+        assert_eq!(ru_re2_internal_program_size(end.0), 6);
+        assert_eq!(ru_re2_internal_reverse_program_size(end.0), 4);
     }
 }
 

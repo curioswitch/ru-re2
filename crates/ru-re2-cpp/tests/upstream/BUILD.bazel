@@ -3,7 +3,7 @@ load("@rules_cc//cc:cc_test.bzl", "cc_test")
 # Run the same suite as CMakeLists.txt here against the compat module:
 # - RE2's re2_test.cc, without the TESTs that manifest.txt lists (strip.awk)
 # - set_test.cc and re2_arg_test.cc
-# - differences.cc
+# - differences.cc and wrapper.cc
 # set_error_kinds.cc runs only with CMake, because it compiles set.cc, which is
 # private to the ru-re2 module.
 
@@ -25,6 +25,7 @@ cc_test(
     srcs = [
         "differences.cc",
         "re2_test.cc",
+        "wrapper.cc",
         "@re2_upstream//:re2/testing/re2_arg_test.cc",
         "@re2_upstream//:re2/testing/set_test.cc",
     ],

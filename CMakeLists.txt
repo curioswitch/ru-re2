@@ -26,7 +26,7 @@ FetchContent_MakeAvailable(Corrosion)
 
 set(binding ${CMAKE_CURRENT_SOURCE_DIR}/crates/ru-re2-cpp)
 set(sources ${binding}/cpp/re2.cc ${binding}/cpp/rewrite.cc ${binding}/cpp/set.cc ${binding}/cpp/arg.cc)
-corrosion_import_crate(MANIFEST_PATH ${binding}/Cargo.toml CRATES ru-re2-cpp CRATE_TYPES staticlib)
+corrosion_import_crate(MANIFEST_PATH ${binding}/Cargo.toml CRATES ru-re2-cpp CRATE_TYPES staticlib LOCKED)
 
 add_library(ru_re2 STATIC ${sources})
 add_library(ru_re2::ru_re2 ALIAS ru_re2)

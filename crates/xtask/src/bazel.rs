@@ -109,12 +109,18 @@ fn check_runtime_is_last(tests: &Workspace) -> Result {
         return Err("found no link actions".into());
     }
     for action in actions {
-        let last = action.split_whitespace().rfind(|word| {
-            word.strip_suffix(".a")
-                .is_some_and(|path| path.contains("/ru-re2+") || path.contains("/libruntime"))
-        });
-        if !last.is_some_and(|archive| archive.ends_with("/libruntime.a")) {
-            return Err(format!("the runtime is not last, but {last:?}, in:\n{action}").into());
+        let words: Vec<&str> = action.split_whitespace().collect();
+        let last = |name: &str| {
+            words.iter().rposition(|word| {
+                word.strip_suffix(".a")
+                    .is_some_and(|path| path.contains(name))
+            })
+        };
+        let in_order = last("/ru-re2+")
+            .zip(last("/libruntime"))
+            .is_some_and(|(ru_re2, runtime)| ru_re2 < runtime);
+        if !in_order {
+            return Err(format!("ru-re2 does not come before the runtime in:\n{action}").into());
         }
     }
     Ok(())

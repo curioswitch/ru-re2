@@ -1,9 +1,8 @@
 //! Compare which patterns compile and whether they match.
 //! Check the original verdict and error message even for large patterns.
-//! For matching, use the same Unicode reference and Go oracle as the other
-//! targets. Latin-1 interprets each byte of both inputs as a character.
-//! The first byte selects POSIX syntax, its related options and the
-//! leftmost-longest match.
+//! For matching, use the same Unicode reference as the other targets.
+//! Latin-1 interprets each byte of both inputs as a character. The first byte
+//! selects POSIX syntax, its related options and the leftmost-longest match.
 
 #![no_main]
 
@@ -61,13 +60,10 @@ fn compare(pattern: &str, text: &str, options: Options) -> bool {
                     "Rust and FFI disagree on {pattern:?} with {options:?} on {text:?}"
                 );
             }
-            if expected != matched {
-                let go = go.search(text, 0..text.len(), anchor);
-                assert!(
-                    go.is_some_and(|spans| spans.is_some() == matched),
-                    "match {anchor:?}\tre2={expected}\tours={matched}\tpattern={pattern:?}\ttext={text:?}\toptions={options:?}",
-                );
-            }
+            assert_eq!(
+                expected, matched,
+                "match {anchor:?}\tpattern={pattern:?}\ttext={text:?}\toptions={options:?}",
+            );
         }
     }
     true

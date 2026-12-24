@@ -106,6 +106,9 @@ fn anchors() {
     assert_eq!(matches(Anchor::Start, "ab"), [0, 1]);
     assert_eq!(matches(Anchor::Both, "ab"), [1]);
     assert_eq!(matches(Anchor::Both, "a"), [0, 3]);
+    // The anchors match only at the ends of the text, not of a line.
+    assert_eq!(matches(Anchor::Start, "x\nab"), []);
+    assert_eq!(matches(Anchor::Both, "ab\n"), []);
 }
 
 #[test]

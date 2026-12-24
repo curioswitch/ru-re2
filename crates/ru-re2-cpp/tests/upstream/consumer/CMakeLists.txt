@@ -1,8 +1,8 @@
 # A consumer of the installed packages, using find_package(ru_re2) and
 # find_package(re2) with RE2's version, with both namespaces in one binary.
-# The installed Rust static library must list the native libraries that rustc
-# says it needs. RU_RE2_NATIVE_LIBS holds them, comma-separated, from the
-# build tree. MSVC links none of them by default.
+# The installed Rust static library must list the same native libraries as in
+# the build tree, which RU_RE2_NATIVE_LIBS holds, comma-separated. Only MSVC
+# fails to link without them.
 cmake_minimum_required(VERSION 3.22...3.31)
 project(consumer LANGUAGES CXX)
 find_package(ru_re2 REQUIRED)

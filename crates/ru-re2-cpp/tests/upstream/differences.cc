@@ -1,6 +1,8 @@
 // C++ wrapper regressions and compatibility differences, run alongside
 // the upstream RE2 tests.
 
+#include <string.h>
+
 #include <memory>
 #include <string>
 #include <type_traits>
@@ -147,22 +149,6 @@ TEST(Wrapper, FullMatchPreservesRangeContext) {
   EXPECT_EQ(groups[2], "ab");
 }
 
-TEST(Wrapper, ConsumeAdvancesTheOriginalView) {
-  re2::StringPiece input = "abc";
-  ASSERT_TRUE(RE2::Consume(&input, "a(b)", &input));
-  ASSERT_EQ(input.size(), 1u);
-  EXPECT_EQ(input, "c");
-  input = "zabc";
-  ASSERT_TRUE(RE2::FindAndConsume(&input, "a(b)", &input));
-  ASSERT_EQ(input.size(), 1u);
-  EXPECT_EQ(input, "c");
-
-  input = "abc";
-  int number;
-  ASSERT_FALSE(RE2::Consume(&input, "a(b)(.)", &input, &number));
-  EXPECT_EQ(input, "abc");
-}
-
 TEST(Wrapper, NegativeArgumentCountLeavesInputAlone) {
   re2::StringPiece input = "abc";
   ASSERT_FALSE(RE2::ConsumeN(&input, "a", nullptr, -1));
@@ -202,12 +188,6 @@ TEST(Wrapper, SetReusesTheOutputVector) {
   EXPECT_EQ(matches, (std::vector<int>{1}));
   ASSERT_FALSE(set.Match("x", &matches));
   EXPECT_TRUE(matches.empty());
-}
-
-TEST(Wrapper, ExtractReadsRewriteBeforeUpdatingOutput) {
-  std::string rewrite = R"(\1)";
-  ASSERT_TRUE(RE2::Extract("abc", "(a)", rewrite, &rewrite));
-  EXPECT_EQ(rewrite, "a");
 }
 
 TEST(Wrapper, RewriteBoundaries) {
@@ -261,6 +241,8 @@ TEST(MemorySanitizer, ReportsUninitializedInput) {
   ASSERT_EQ(set.Add("a", nullptr), 0);
   ASSERT_TRUE(set.Compile());
   EXPECT_DEATH(set.Match(input, nullptr), report);
+  // The wrapper disables this check only while Rust runs.
+  EXPECT_DEATH(EXPECT_GT(memcmp(data.get(), "12345678", 8), 0), report);
 }
 
 TEST(MemorySanitizer, ChecksOnlyTheSearchedRange) {

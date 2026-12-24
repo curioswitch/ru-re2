@@ -100,28 +100,24 @@ impl Regex {
             .expect("a compiled regex")
     }
 
-    /// Returns the group names in group order, as `Api::names` does, and
-    /// whether each name refers to its group.
+    /// Returns the group names in group order, as `Api::names` does.
     ///
     /// # Panics
     ///
     /// Panics if the C ABI returns a name that is invalid UTF-8.
     #[must_use]
-    pub fn names(&self) -> Vec<Option<(&str, bool)>> {
+    pub fn names(&self) -> Vec<Option<&str>> {
         let name = |index: usize| {
-            let (mut len, mut refers) = (0, false);
+            let mut len = 0;
             let index = i32::try_from(index).ok()?;
-            // SAFETY: `self.0` is a live handle; `len` and `refers` are writable.
-            let name = unsafe {
-                capi::ru_re2_internal_group_name(self.0, index, &raw mut len, &raw mut refers)
-            };
+            // SAFETY: `self.0` is a live handle and `len` is writable.
+            let name = unsafe { capi::ru_re2_internal_group_name(self.0, index, &raw mut len) };
             if name.is_null() {
                 return None;
             }
             // SAFETY: the handle owns the immutable name bytes for the lifetime of self.
             let bytes = unsafe { slice::from_raw_parts(name.cast(), len) };
-            let name = std::str::from_utf8(bytes).expect("valid capture name");
-            Some((name, refers))
+            Some(std::str::from_utf8(bytes).expect("valid capture name"))
         };
         (0..=self.groups()).map(name).collect()
     }

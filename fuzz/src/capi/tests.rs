@@ -56,11 +56,12 @@ fn allowed_match_difference_still_requires_exact_rewrites() {
         go: &Go::new(pattern, &options),
     };
     let first = ours.search(text, 0..text.len(), crate::input::Anchor::Unanchored, 2);
-    let extract =
-        |output: Option<&[u8]>| subject.explains_extract(&re2, br"<\1>", output, (&first, 2));
-    assert!(extract(Some(b"<>")));
-    assert!(!extract(Some(b"<!>")));
-    assert!(!extract(None));
+    let extract = |found, output: &[u8]| {
+        subject.explains_extract(&re2, br"<\1>", &(found, output.to_vec()), (&first, 2))
+    };
+    assert!(extract(true, b"<>"));
+    assert!(!extract(true, b"<!>"));
+    assert!(!extract(false, b"<>"));
     let global = |output: &[u8], count| {
         ours.explains_global_replace(&subject, &re2, b"-", (output, count), 2)
     };

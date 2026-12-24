@@ -146,11 +146,11 @@ impl Regex {
     }
 
     /// Like [`captures_read`](Self::captures_read), starting at the byte
-    /// offset `start`. Assertions can see the text before `start`.
+    /// offset `start`. Assertions can see the text before `start`. If `locs` is
+    /// from another pattern, its contents are unspecified.
     ///
     /// # Panics
-    /// Panics if `start` exceeds the length of the input by more than one, or
-    /// if `locs` is from a pattern with a different number of groups.
+    /// Panics if `start` exceeds the length of the input by more than one.
     pub fn captures_read_at<'h>(
         &self,
         locs: &mut CaptureLocations,

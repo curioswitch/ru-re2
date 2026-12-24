@@ -3,8 +3,9 @@
 //!
 //! `parse_test`, `re2_test` and `search_test` are ports of the files with
 //! those names in `re2/testing`. They have the same tests in the same order,
-//! with the same patterns, options, texts and results. Never change a case to
-//! fit ru-re2. If a difference from RE2 rules it out, skip it and link to the
+//! with the same patterns, options, texts and results, except that `parse_test`
+//! checks only whether each pattern compiles. Never change a case to fit
+//! ru-re2. If a difference from RE2 rules it out, skip it and link to the
 //! difference in DIFFERENCES.md. Put cases that RE2 does not have in the other
 //! modules, where the expected matches are RE2's answers unless marked.
 

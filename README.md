@@ -98,6 +98,7 @@ When migrating from RE2, check for a few differences.
 - `ProgramFanout`, `ReverseProgramFanout`, `PossibleMatchRange`,
   `Regexp()` and `Options::ParseFlags()` are deleted. The `hooks` namespace
   is absent.
+- Include `re2/re2.h` instead of forward-declaring `re2::RE2`.
 - Error messages go directly to stderr, not through Abseil logging. Use
   `RE2::Quiet` or `set_log_errors(false)` to silence them.
 - Some patterns behave differently. See the

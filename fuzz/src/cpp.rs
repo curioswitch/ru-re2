@@ -12,7 +12,10 @@ use crate::api::Spans;
 use crate::capi::{options, spans};
 use crate::input::{Anchor, Options};
 
-/// Callback that appends the output of `ru_re2_fuzz_rewrite` to a `Vec<u8>`.
+mod set;
+pub use set::Set;
+
+/// Callback that appends output to a `Vec<u8>`.
 type Sink = extern "C" fn(out: *mut c_void, data: *const c_char, len: usize);
 
 unsafe extern "C" {
@@ -51,11 +54,18 @@ unsafe extern "C" {
         sink: Sink,
         out: *mut c_void,
     ) -> i32;
+    fn ru_re2_fuzz_check_rewrite(
+        re: *const c_void,
+        rewrite: *const c_char,
+        len: usize,
+        sink: Sink,
+        out: *mut c_void,
+    ) -> bool;
 }
 
 extern "C" fn sink(out: *mut c_void, data: *const c_char, len: usize) {
-    // SAFETY: `out` is the `Vec` that `Cpp::rewrite` passes. `data` is a
-    // `std::string`'s data from the shim. It is never null and has `len`
+    // SAFETY: `out` is the `Vec` that the caller of the shim passes. `data` is
+    // a `std::string`'s data from the shim. It is never null and has `len`
     // bytes.
     unsafe { (*out.cast::<Vec<u8>>()).extend_from_slice(slice::from_raw_parts(data.cast(), len)) };
 }
@@ -172,10 +182,33 @@ impl Cpp {
         (count, out)
     }
 
+    /// Calls `CheckRewriteString`.
+    ///
+    /// # Errors
+    ///
+    /// Returns its error.
+    pub fn check_rewrite_string(&self, rewrite: &[u8]) -> Result<(), String> {
+        let mut out = Vec::new();
+        // SAFETY: `self.0` is a live regex, the rewrite is valid, and `sink`
+        // appends to `out`.
+        let valid = unsafe {
+            let rewrite_ptr = rewrite.as_ptr().cast();
+            let out_ptr = (&raw mut out).cast();
+            ru_re2_fuzz_check_rewrite(self.0, rewrite_ptr, rewrite.len(), sink, out_ptr)
+        };
+        let error = || String::from_utf8_lossy(&out).into_owned();
+        if valid { Ok(()) } else { Err(error()) }
+    }
+
     /// Returns the output of `Replace`, or `None` if nothing was replaced.
+    ///
+    /// # Panics
+    ///
+    /// Panics if `Replace` returns false but changes the text.
     #[must_use]
     pub fn replace(&self, text: &[u8], rewrite: &[u8]) -> Option<Vec<u8>> {
         let (replaced, out) = self.rewrite(0, text, rewrite);
+        assert!(replaced != 0 || out == text, "Replace changed the text");
         (replaced != 0).then_some(out)
     }
 
@@ -190,11 +223,11 @@ impl Cpp {
         (out, usize::try_from(count).expect("a count"))
     }
 
-    /// Returns the output of `Extract`, or `None` if nothing was extracted.
+    /// Returns the result of `Extract` and its output, which starts as `text`.
     #[must_use]
-    pub fn extract(&self, text: &[u8], rewrite: &[u8]) -> Option<Vec<u8>> {
+    pub fn extract(&self, text: &[u8], rewrite: &[u8]) -> (bool, Vec<u8>) {
         let (extracted, out) = self.rewrite(2, text, rewrite);
-        (extracted != 0).then_some(out)
+        (extracted != 0, out)
     }
 }
 

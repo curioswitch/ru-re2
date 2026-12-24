@@ -7,6 +7,7 @@
 mod set;
 
 use std::ffi::c_char;
+use std::mem::offset_of;
 use std::panic::{self, AssertUnwindSafe};
 use std::{ptr, slice};
 
@@ -34,6 +35,23 @@ pub struct Options {
     pub word_boundary: bool,
     pub one_line: bool,
 }
+
+// `cpp/capi.h` asserts the same offsets.
+const _: () = {
+    assert!(offset_of!(Options, max_mem) == 0);
+    assert!(offset_of!(Options, encoding) == 8);
+    assert!(offset_of!(Options, posix_syntax) == 12);
+    assert!(offset_of!(Options, longest_match) == 13);
+    assert!(offset_of!(Options, literal) == 14);
+    assert!(offset_of!(Options, never_nl) == 15);
+    assert!(offset_of!(Options, dot_nl) == 16);
+    assert!(offset_of!(Options, never_capture) == 17);
+    assert!(offset_of!(Options, case_sensitive) == 18);
+    assert!(offset_of!(Options, perl_classes) == 19);
+    assert!(offset_of!(Options, word_boundary) == 20);
+    assert!(offset_of!(Options, one_line) == 21);
+    assert!(size_of::<Options>() == 24);
+};
 
 impl Default for Options {
     fn default() -> Self {
@@ -270,38 +288,31 @@ pub unsafe extern "C" fn ru_re2_internal_num_captures(regex: *const Regex) -> i3
     .unwrap_or(-1)
 }
 
-/// Returns a borrowed group name and writes its byte length to `len`.
-/// Writes to `refers` whether the name refers to this group, and not to an
-/// earlier group with the same name. An unnamed group or invalid index
-/// returns null and leaves both unchanged.
+/// Returns a borrowed group name and writes its byte length to `len`. An
+/// unnamed group or invalid index returns null and leaves `len` unchanged.
 ///
 /// # Safety
 ///
 /// `regex` is null or a live handle of [`ru_re2_internal_compile`]; `len` points to
-/// a writable `size_t` and `refers` to a writable `bool`.
+/// a writable `size_t`.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn ru_re2_internal_group_name(
     regex: *const Regex,
     index: i32,
     len: *mut usize,
-    refers: *mut bool,
 ) -> *const c_char {
     guard(|| {
         // SAFETY: as the caller promises.
         let engine = unsafe { engine(regex) };
         let index = usize::try_from(index).ok().filter(|&index| index > 0);
-        let name = engine.zip(index).and_then(|(engine, index)| {
-            let name = engine.group_name(index)?;
-            Some((name, engine.name_refers_to(index)))
-        });
-        let Some((name, refers_here)) = name else {
+        let name = engine
+            .zip(index)
+            .and_then(|(engine, index)| engine.group_name(index));
+        let Some(name) = name else {
             return ptr::null();
         };
         // SAFETY: as the caller promises.
-        unsafe {
-            len.write(name.len());
-            refers.write(refers_here);
-        }
+        unsafe { len.write(name.len()) };
         name.as_ptr().cast()
     })
     .unwrap_or_else(ptr::null)

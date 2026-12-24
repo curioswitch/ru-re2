@@ -16,9 +16,9 @@ use crate::input::{Anchor, Options};
 use crate::{Spans, configure};
 
 /// A plain `PikeVM` with an extra capture around each nullable loop.
-/// When Go abstains, RE2 must still agree on the leftmost start and accept
-/// the entire span. The marked search checks the captures and makes sure
-/// that a loop in an unrelated alternative cannot excuse a different match.
+/// RE2 must still agree on the leftmost start and accept the entire span.
+/// The marked search checks the captures and makes sure that a loop in an
+/// unrelated alternative cannot excuse a different match.
 pub struct LoopWitness {
     vm: PikeVM,
     cache: Cache,

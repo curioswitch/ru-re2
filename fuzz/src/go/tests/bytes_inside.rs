@@ -105,11 +105,11 @@ fn bytes_set_takes_no_rune_answer() {
     for (text, _, go) in SEARCHES {
         // RE2 matches each text at a position inside a character.
         let matched = go.is_some();
-        for (string, accepted) in [(false, matched), (true, true)] {
+        for string in [false, true] {
             let explains = with_subject(r"\B", text, string, |re2, subject| {
                 subject.explains_match(re2, Anchor::Unanchored, matched)
             });
-            assert_eq!(explains, accepted, "{text} &str={string}");
+            assert_eq!(explains, string, "{text} &str={string}");
         }
     }
 }

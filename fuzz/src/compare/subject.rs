@@ -1,9 +1,9 @@
 //! Check whether a difference in capture spans is expected.
 //!
-//! First compare with Go, supplementing byte searches with empty matches
-//! that RE2 finds inside UTF-8 characters. Then check the documented
-//! differences against the selected RE2 pattern. The rule for repetitions
-//! that can match the empty string applies only when Go cannot run the search.
+//! Check the documented differences against the selected RE2 pattern. The
+//! rule for repetitions that can match the empty string applies only if Go
+//! agrees with ru-re2 or cannot run the search. For byte searches, supplement
+//! Go with empty matches that RE2 finds inside UTF-8 characters.
 
 use std::ops::Range;
 
@@ -26,8 +26,7 @@ pub struct Subject<'a> {
     pub string: bool,
     /// The oracle for rows 1 and 2, for `pattern` with `options`.
     pub unicode: &'a Unicode16<'a>,
-    /// Go's `regexp` for the same pattern and options. Its answers are also
-    /// accepted.
+    /// Go's `regexp` for the same pattern and options.
     pub go: &'a Go<'a>,
 }
 
@@ -82,8 +81,8 @@ impl Subject<'_> {
         !self.string || !differences::inside_character(self.text, spans)
     }
 
-    /// Checks a single search against Go and the selected RE2 matcher.
-    /// Allow for UTF-8 boundaries and, when Go abstains, the priority of
+    /// Checks a single search against the selected RE2 matcher. Allow for
+    /// UTF-8 boundaries and, unless Go disagrees with ru-re2, the priority of
     /// repetitions that can match the empty string.
     #[must_use]
     pub fn explains(
@@ -93,16 +92,12 @@ impl Subject<'_> {
         width: usize,
         found: Option<&Spans>,
     ) -> bool {
-        let go = self.go_search(re2, &range, anchor);
-        if let Some(go) = &go {
-            let same = match (go, found) {
-                (Some(go), Some(found)) => self.same_match(go, found, width),
-                (go, found) => go.is_none() && found.is_none(),
-            };
-            if same {
-                return true;
-            }
-        }
+        let go_differs = self
+            .go_search(re2, &range, anchor)
+            .is_some_and(|go| match (&go, found) {
+                (Some(go), Some(found)) => !self.same_match(go, found, width),
+                (go, found) => go.is_some() || found.is_some(),
+            });
         let reference = self.reference(re2);
         let regex = reference.regex;
         let expected = regex.match_spans(self.text, range.start, range.end, re2_anchor(anchor));
@@ -119,7 +114,7 @@ impl Subject<'_> {
         }
         let Some(found) = found else { return false };
         let end = at(found).end;
-        if go.is_some() || end > range.end || (anchor == input::Anchor::Both && end != range.end) {
+        if go_differs || end > range.end || (anchor == input::Anchor::Both && end != range.end) {
             return false;
         }
         predicted
@@ -230,16 +225,13 @@ impl Subject<'_> {
     }
 
     /// Checks the entire match sequence, comparing up to `width` spans
-    /// per match. If Go abstains, check each disputed span against RE2.
+    /// per match. Unless Go disagrees, check each disputed span against RE2.
     #[must_use]
     pub fn explains_iter(&self, re2: &Regex, width: usize, found: &[Spans]) -> bool {
-        let go = self.go_matches(re2);
-        if let Some(go) = &go
-            && go.len() == found.len()
-            && (go.iter().zip(found)).all(|(go, found)| self.same_match(go, found, width))
-        {
-            return true;
-        }
+        let go_differs = self.go_matches(re2).is_some_and(|go| {
+            go.len() != found.len()
+                || !(go.iter().zip(found)).all(|(go, found)| self.same_match(go, found, width))
+        });
         let reference = self.reference(re2);
         let predicted = if self.string {
             matches_on_boundaries(reference.regex, self.text)
@@ -253,7 +245,7 @@ impl Subject<'_> {
             let expected = re2_matches(reference.regex, self.text, self.options.latin1);
             return !self.may_report(expected.iter().flatten());
         }
-        go.is_none() && self.nullable_loop_iter(reference.regex, width, found)
+        !go_differs && self.nullable_loop_iter(reference.regex, width, found)
     }
 
     /// Replay every search, including empty matches the iterator discards.
@@ -290,16 +282,12 @@ impl Subject<'_> {
         iterate(text, search, step(self.options.latin1)) == found && valid
     }
 
-    /// Checks one disputed pattern in a set against Go, the Unicode
-    /// rewrite and the string boundary rule. The nullable loop rule
+    /// Checks one disputed pattern in a set against the Unicode rewrite and
+    /// the string boundary rule. The nullable loop rule
     /// can change capture spans but cannot change set membership.
     #[must_use]
     pub fn explains_match(&self, re2: &Regex, anchor: input::Anchor, matched: bool) -> bool {
         let text = self.text;
-        let go = self.go_search(re2, &(0..text.len()), anchor);
-        if go.is_some_and(|spans| spans.is_some() == matched) {
-            return true;
-        }
         let reference = self.reference(re2);
         let regex = reference.regex;
         let expected = regex.match_submatches(text, 0, text.len(), re2_anchor(anchor), 1);

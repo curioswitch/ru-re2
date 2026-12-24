@@ -36,11 +36,21 @@ jobs:
           - ubuntu-24.04
           - macos-15
           - windows-2025
-        # Exercise each wheel ABI on pull requests. Main covers every supported interpreter.
-        python-version: >-
-          ${{ fromJSON(github.event_name == 'pull_request'
-              && '["3.11", "3.14t", "3.15t"]'
-              || '["3.11", "3.12", "3.13", "3.14", "3.14t", "3.15", "3.15t"]') }}
+        python-version:
+          - "3.11"
+          - "3.15"
+          - "3.15t"
+        # Test oldest and newest on all OS's, but others only on one
+        # to save CI load.
+        include:
+          - runner: ubuntu-24.04
+            python-version: "3.12"
+          - runner: ubuntu-24.04
+            python-version: "3.13"
+          - runner: ubuntu-24.04
+            python-version: "3.14"
+          - runner: ubuntu-24.04
+            python-version: "3.14t"
     env:
       # Keep in sync with ABI3T_FLAGS in release-python.yaml. Cargo enables
       # abi3-py311 by default. Free-threaded 3.14 uses the version-specific ABI.

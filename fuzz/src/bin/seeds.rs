@@ -307,9 +307,10 @@ fn option_sets() -> [Options; 7] {
     ]
 }
 
-/// RE2 rewrite strings, plus one in `regex`'s syntax.
-const REWRITES: [&[u8]; 8] = [
-    br"\0", br"\1", br"[\0]", br"\\", br"\2/\1", b"x", br"\9", b"$1",
+/// RE2 rewrite strings, plus one with an invalid escape and one in `regex`'s
+/// syntax.
+const REWRITES: [&[u8]; 9] = [
+    br"\0", br"\1", br"[\0]", br"\\", br"\2/\1", b"x", br"\9", br"\0\a", b"$1",
 ];
 
 fn write_target(dir: &Path, target: &str, seeds: &[Vec<u8>]) -> io::Result<()> {

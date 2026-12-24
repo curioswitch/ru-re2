@@ -256,13 +256,7 @@ pub fn compile(context: &Context<'_>, unicode: &Unicode16<'_>, go: &Go<'_>) -> O
         bytes.engine().group_names().eq(names.iter().copied()),
         "byte range groups {context:?}"
     );
-    // RE2's name-to-index map has the leftmost group of a duplicate name.
-    let by_name = re2.named_capturing_groups();
-    let refers = |name: &str, index| by_name.contains(&(name.to_owned(), index));
-    let names_with_targets: Vec<_> = (names.iter().enumerate())
-        .map(|(index, name)| name.map(|name| (name, refers(name, index))))
-        .collect();
-    assert_eq!(capi.names(), names_with_targets, "C ABI names {context:?}");
+    assert_eq!(capi.names(), names, "C ABI names {context:?}");
     if let Some(Ok(string)) = &string {
         assert_eq!(string.groups(), bytes.groups(), "str count {context:?}");
         assert_eq!(string.names(), names, "str names {context:?}");

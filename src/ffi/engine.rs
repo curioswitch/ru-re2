@@ -33,6 +33,9 @@ pub struct Engine {
     longest_match: bool,
     // Python can search a Unicode string with a byte pattern. Only build
     // this matcher if the byte search actually starts inside a character.
+    // Later searches of strings then use only this matcher, though it can be
+    // slower. If each one tried the byte search first, iterating over matches
+    // could scan the same suffix quadratically.
     at_boundary: OnceBox<meta::Regex>,
     // Reparse for the string matcher and the program sizes. A pattern with
     // Unicode classes can be much smaller than its parsed form.

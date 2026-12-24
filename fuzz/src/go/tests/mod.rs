@@ -86,6 +86,27 @@ fn go_cannot_excuse_truncated_context() {
 }
 
 #[test]
+fn go_cannot_excuse_an_undocumented_difference() {
+    // This `Go` agrees with a ru-re2 that searches for the wrong pattern.
+    let (pattern, text) = ("a", "ab");
+    let options = Options::default();
+    let re2 = Re2::new(pattern).expect("valid");
+    let (unicode, go) = (Unicode16::new(pattern, &options), Go::new("b", &options));
+    let subject = Subject {
+        pattern,
+        text: text.as_bytes(),
+        options: &options,
+        string: false,
+        unicode: &unicode,
+        go: &go,
+    };
+    let (search, found) = ((0..2, Anchor::Unanchored), spans(&[(1, 2)]));
+    assert!(!subject.explains(&re2, search, 1, Some(&found)));
+    assert!(!subject.explains_iter(&re2, 1, &[found]));
+    assert!(!subject.explains_match(&re2, Anchor::Start, false));
+}
+
+#[test]
 fn nullable_loop_priority() {
     // tests/integration/nullable.rs: ru-re2 and Go take the empty
     // match, RE2 the `a`.

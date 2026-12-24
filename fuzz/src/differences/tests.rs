@@ -49,6 +49,8 @@ fn compile_limits() {
     assert!(limits(Ok(()), Err(&too_deep)));
     assert!(limits(Err(RE2_TOO_LARGE), Ok(())));
     assert!(limits(Err(RE2_TOO_LARGE), Err(&too_big)));
+    // The nesting limit must be the default.
+    assert!(!limits(Ok(()), Err(&too_deep.replace("(250)", "(25)"))));
     // Other errors, on either side, do not fire the filter.
     let unclosed = error_of("(a");
     assert!(!limits(Ok(()), Err(&unclosed)));

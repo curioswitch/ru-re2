@@ -293,7 +293,8 @@ The default namespace is `ru_re2`. The compatibility headers use the inline
 namespace `re2::ru_re2_v0`. This gives existing callers the spelling
 `re2::RE2` while keeping separate linker symbols when another translation
 unit uses upstream RE2. Mixing the two types across a function boundary is
-unsupported. Forward declarations of `re2::RE2` can be ambiguous.
+unsupported. A forward declaration of `re2::RE2` declares a second class,
+which makes the name ambiguous in a file that also includes the header.
 
 The Bazel root overrides both `re2` and `ru-re2`. The compatibility module
 aliases `@re2//:re2` to `@ru-re2//:re2_compat`. [The swap script](https://github.com/curioswitch/ru-re2/blob/main/scripts/swap.sh)
@@ -351,7 +352,10 @@ match. Retrying at every character can scan the same suffix repeatedly.
 On the first such candidate the scanner switches to a cached matcher
 that requires a character boundary at the start. It uses the same size
 limits and reports a compilation error if the extra assertion exceeds
-them. Searches of bytes continue to use the original matcher.
+them. Later searches of strings with that pattern keep using it, although it
+can be slower on non-ASCII text, because trying the original matcher first in
+each search can also scan the same suffix repeatedly. Searches of bytes
+continue to use the original matcher.
 
 The matcher uses UTF-8 byte offsets, but Python indexes a `str` by character.
 For a non-ASCII `str`, the scanner converts `pos` and `endpos` to bytes before
@@ -397,11 +401,11 @@ targets' program size limit. `search`, `iter`, `replace` and `set` decode the fo
 [input.rs](https://github.com/curioswitch/ru-re2/blob/main/fuzz/src/input.rs). They compare the Rust and native APIs with
 RE2 and consult Go where applicable. All five targets select the matching
 reference before comparing results, using RE2 with the Unicode tables
-specified by the [difference rules](#104-difference-rules). When Go cannot check
-a disputed nullable loop, the harness replays the translated expression
-with a Pike VM and marks each outer nullable loop with a capture. The
-selected branch must include a marked loop and reproduce all reported
-groups. RE2 still checks the leftmost start and accepts the whole span.
+specified by the [difference rules](#104-difference-rules). For a disputed
+nullable loop, the harness replays the translated expression with a Pike VM
+and marks each outer nullable loop with a capture. The selected branch must
+include a marked loop and reproduce all reported groups. RE2 still checks the
+leftmost start and accepts the whole span.
 
 The `python` target shares the `search` input format. It embeds CPython
 with PyO3 and registers the linked Rust extension as a built-in module.
@@ -486,9 +490,8 @@ the guide if users could care about it. Don't reuse the retired numbers 5, 7, 10
 #### Go as a second reference
 
 The fuzz targets consult Go (`crates/go-oracle` and `fuzz/src/go.rs`)
-when ru-re2 and RE2 disagree. For searches, iteration and rewrites, a
-result that matches Go passes. Otherwise, the fuzz filters check whether
-one of the rows explains the result.
+when ru-re2 and RE2 disagree. One of the rows must explain the result, even
+if it matches Go. Row 19 applies only if ru-re2 matches Go or Go has no answer.
 
 **Compilation.** The harness accepts a different compilation result from
 Go only for the cases in rows 3, 6, 12 and 20 (`go::go_verdict_row`).
@@ -523,10 +526,9 @@ empty matches within a character. For example, `\B` on `"bǆaa"` matches
 
 For byte searches, `Subject::go_search` and `go_matches` supplement the
 Go results with empty matches that RE2 finds when anchored inside a
-character. A single search, `Replace` or set search uses the earliest
-match. Iteration and `GlobalReplace` include every such match outside
-the spans returned by Go, except in a character that they step over after an
-empty match.
+character. A single search or `Replace` uses the earliest match. Iteration and
+`GlobalReplace` include every such match outside the spans returned by Go,
+except in a character that they step over after an empty match.
 
 #### Unicode data (rows 1 and 2)
 
@@ -598,7 +600,7 @@ nested loop. For `((([^\x00-\x{10FFFF}])?a)*?)+` on `"aa"`, anchored at both
 ends, group 1 spans `0..2` in ru-re2, RE2 and Go.
 
 Whenever the harness can compare against Go, it requires an exact match for
-all spans, captures and replacement output. Otherwise the filter accepts a
+all spans, captures and replacement output. In every case the filter accepts a
 difference only if all of the following checks pass.
 
 - The pattern that ru-re2 gives `regex` has a `*`, `+` or `{n,}` whose
@@ -636,11 +638,12 @@ with google-re2 and Python's `re`. Repeat on an idle machine.
 Run `cargo make check` and `cargo make test-exhaustive` before tagging a green
 commit. Rust CI runs on every pull request and push to main. The C++ and
 Python workflows run when their files or the library change. Python pull
-requests cover one interpreter per wheel ABI on each platform, and C++ pull
-requests cover one Bazel version on Linux and macOS. Pushes to main and
-manual runs use the full matrices. They also cross-build with Zig and test
-the published crate. The consumer checks with Envoy and cel-cpp run only on
-main and manually.
+requests cover one interpreter per wheel ABI on each platform. Pushes to main
+and manual runs use the full matrix. They also cross-build with Zig and test
+the published crate. C++ always uses the full matrix. On Linux, its CMake job
+builds the C++ code with AddressSanitizer and UndefinedBehaviorSanitizer, and
+again with MemorySanitizer. The consumer checks with Envoy and cel-cpp run only
+on main and manually.
 
 CI runs unit tests and doctests on the unpacked Rust crate and checks
 small caches with full DFA support enabled by a downstream dependency.
