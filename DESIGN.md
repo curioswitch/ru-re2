@@ -38,7 +38,9 @@ The Rust API translates each pattern and builds a single `regex` matcher.
 The binding crates `ru-re2-cpp` and `ru-re2-python` enable
 `__ru_re2_internal_ffi__`. This feature exposes the [shared Rust code](src/ffi/mod.rs)
 through the hidden `ru_re2::__re2` module. The bindings compile the translated
-pattern directly with `regex-automata`. The [engine](src/ffi/engine.rs) passes the search range
+pattern directly with `regex-automata`. The module can also
+build the Rust API's types with the bindings' options and errors, for bindings
+that need no range searches. The [engine](src/ffi/engine.rs) passes the search range
 and anchoring to `regex_automata::Input` while keeping the full input
 available to assertions.
 
@@ -134,6 +136,12 @@ further rules when compiling the search expression.
   In that case the search expression can represent the class as a
   character after the absolute end, preserving both its impossibility
   and the position of each capture (row 19).
+
+`regex` parses the pattern it is given, so `RegexBuilder::build` skips its own
+parse when neither rule can apply. It looks in the translated text for `\B`,
+`[^` and `&&`, since the translator writes every class that may be empty as a
+negation or an intersection. With full DFA support, a lazy cache below the
+default also needs the parse, for the reason below.
 
 Cargo can enable `regex-automata/dfa-build` through another dependency.
 With a small lazy cache, `regex-automata` 0.4.19 can choose its

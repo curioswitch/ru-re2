@@ -93,6 +93,11 @@ impl Config {
     /// Produce the expression passed to the Rust regex builder and the
     /// nesting limit needed for generated syntax.
     pub(crate) fn ordinary(mut self, source: String) -> Result<(String, u32), Error> {
+        // regex parses the result and reports the same errors, so parse it
+        // here only if it might have to change.
+        if !self.has_small_cache() && !search_pattern::may_lower(&source) {
+            return Ok((source, self.get_nest_limit()));
+        }
         let (hir, search) = self.parse_search(&source)?;
         let pattern = search.unwrap_or(source);
         let limit = self.get_nest_limit();
@@ -122,13 +127,16 @@ impl Config {
         while let HirKind::Capture(group) = inner.kind() {
             inner = &group.sub;
         }
-        self.meta.get_dfa()
-            && self.meta.get_hybrid_cache_capacity() < DEFAULT_CACHE
+        self.has_small_cache()
             && matches!(inner.kind(), HirKind::Concat(_))
             && !props.look_set_prefix().contains(Look::Start)
             && !props.look_set_suffix().contains(Look::End)
             && !Prefilter::from_hir_prefix(self.meta.get_match_kind(), hir)
                 .is_some_and(|prefix| prefix.is_fast())
+    }
+
+    fn has_small_cache(&self) -> bool {
+        self.meta.get_dfa() && self.meta.get_hybrid_cache_capacity() < DEFAULT_CACHE
     }
 
     /// Sets do not report captures. Only the string boundary rule applies.

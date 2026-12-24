@@ -13,6 +13,13 @@ use regex_syntax::hir::{Hir, Look};
 /// Check the input at the requested limit before allowing these extra levels.
 pub(crate) const EXTRA_NESTING: u32 = 3;
 
+/// Whether [`lower`] could change a translated pattern, judging only by its
+/// text. The translator writes the assertion as `\B`, and a class that may be
+/// empty as a negation or an intersection.
+pub(super) fn may_lower(pattern: &str) -> bool {
+    pattern.contains(r"\B") || pattern.contains("[^") || pattern.contains("&&")
+}
+
 /// Only revisit syntax when the HIR has a potentially splitting assertion
 /// or an empty class. Leave literal text, escaped tokens and class items alone.
 pub(super) fn lower(
