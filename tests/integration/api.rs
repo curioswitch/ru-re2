@@ -245,6 +245,16 @@ fn custom_size_limit() {
         matches!(result, Err(Error::CompiledTooBig(1000))),
         "{result:?}"
     );
+    // The search expression for `\B` nests deeper than the limit. That must not
+    // be reported instead.
+    let result = RegexBuilder::new(r"(\B)")
+        .nest_limit(2)
+        .size_limit(0)
+        .build();
+    assert!(
+        matches!(result, Err(Error::CompiledTooBig(0))),
+        "{result:?}"
+    );
 }
 
 #[test]

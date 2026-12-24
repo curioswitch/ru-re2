@@ -1,7 +1,9 @@
-//! RE2 compatibility for ru-re2's C++ and Python bindings.
+//! RE2 compatibility for ru-re2's C++ and Python bindings, and others.
 //!
 //! The bindings use [`compile`] to build an [`Engine`] for range searches
-//! and [`set_builder`] to build sets. Both accept RE2's [`Options`].
+//! and [`set_builder`] to build sets. Bindings that need only the searches of
+//! the Rust API use [`regex_builder`] to build its types, which have fewer
+//! matchers. All accept RE2's [`Options`].
 //! Compilation errors carry an RE2 error code, message and argument.
 
 use alloc::borrow::Cow;
@@ -19,7 +21,7 @@ pub use engine::Engine;
 pub use regex::bytes::RegexSet;
 pub use slot::{SlotBuf, Slots};
 
-use crate::bytes::{RegexBuilder, RegexSetBuilder};
+use crate::bytes::{Regex, RegexBuilder, RegexSetBuilder, longest};
 use crate::error;
 use crate::options::Options as BuilderOptions;
 
@@ -237,6 +239,51 @@ pub fn compile(pattern: &[u8], options: &Options) -> Result<Engine, Error> {
         .map_err(|error| Error::new(error, pattern))
 }
 
+/// Creates a builder of the Rust API's types for a byte pattern. Pass it to
+/// [`build_regex`] or [`build_longest`], which `longest_match` does not affect.
+///
+/// # Errors
+///
+/// Returns RE2's error for a pattern that is not valid UTF-8.
+pub fn regex_builder(pattern: &[u8], options: &Options) -> Result<RegexBuilder, Error> {
+    let source = read(pattern, options.encoding == Encoding::Latin1)?;
+    let mut builder = RegexBuilder::new(&source);
+    builder.options = options.into();
+    Ok(builder)
+}
+
+/// [`RegexBuilder::build`] with RE2's errors.
+///
+/// # Errors
+///
+/// Returns RE2's error for an invalid pattern or one over the size limit.
+pub fn build_regex(builder: &RegexBuilder) -> Result<Regex, Error> {
+    builder
+        .build_typed()
+        .map_err(|error| Error::new(error, &original(builder)))
+}
+
+/// [`RegexBuilder::build_longest`] with RE2's errors.
+///
+/// # Errors
+///
+/// Returns RE2's error for an invalid pattern or one over the size limit.
+pub fn build_longest(builder: &RegexBuilder) -> Result<longest::Regex, Error> {
+    builder
+        .build_longest_typed()
+        .map_err(|error| Error::new(error, &original(builder)))
+}
+
+/// The bytes that [`regex_builder`] read the pattern from.
+fn original(builder: &RegexBuilder) -> Vec<u8> {
+    if builder.options.re2.latin1 {
+        // Without the bytes, the error quotes the parsed text.
+        let bytes: Result<_, _> = builder.pattern.chars().map(u8::try_from).collect();
+        return bytes.unwrap_or_default();
+    }
+    builder.pattern.as_bytes().to_vec()
+}
+
 /// Creates an empty `RE2::Set` builder with `options` and `anchor`.
 #[must_use]
 pub fn set_builder(options: &Options, anchor: Anchor) -> RegexSetBuilder {
@@ -314,7 +361,9 @@ impl From<&Options> for BuilderOptions {
 
 #[cfg(test)]
 mod tests {
-    use super::{BuilderOptions, Encoding, Options};
+    use super::{
+        BuilderOptions, Encoding, Options, build_longest, build_regex, compile, regex_builder,
+    };
 
     #[test]
     fn max_mem_sets_both_limits() {
@@ -331,6 +380,29 @@ mod tests {
             let options = BuilderOptions::from(&options);
             assert_eq!(options.size_limit, size_limit);
             assert_eq!(options.dfa_size_limit, dfa_size_limit);
+        }
+    }
+
+    /// The Rust types report the same errors as the range engine.
+    #[test]
+    fn rust_types_have_typed_errors() {
+        let nested = [&[b'('; 300][..], b"a", &[b')'; 300]].concat();
+        for (pattern, encoding, max_mem) in [
+            (&b"a**"[..], Encoding::Utf8, 0),
+            (b"\xff(", Encoding::Latin1, 0),
+            (b"\xff)", Encoding::Latin1, 0),
+            (b"a{1000}", Encoding::Utf8, 1000),
+            (&nested, Encoding::Utf8, 0),
+        ] {
+            let options = Options {
+                max_mem,
+                encoding,
+                ..Options::default()
+            };
+            let error = compile(pattern, &options).unwrap_err();
+            let builder = regex_builder(pattern, &options).unwrap();
+            assert_eq!(build_regex(&builder).unwrap_err(), error);
+            assert_eq!(build_longest(&builder).unwrap_err(), error);
         }
     }
 

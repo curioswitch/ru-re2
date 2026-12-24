@@ -12,6 +12,7 @@ use super::{
     CaptureLocations, InnerBuilder, InnerCaptureNames, InnerRegex, Match, Matches, Split, SplitN,
     Text, UTF8, longest,
 };
+use crate::error;
 use crate::options::{Options, apply_options, builder_options};
 use crate::re2::group_name::decode;
 use crate::step::Stepper;
@@ -329,13 +330,27 @@ impl RegexBuilder {
     /// Returns an error if the pattern is invalid or exceeds a
     /// compilation limit.
     pub fn build(&self) -> Result<Regex, Error> {
+        Ok(self.build_typed()?)
+    }
+
+    pub(crate) fn build_typed(&self) -> Result<Regex, error::Error> {
         let source = self.options.translate(&self.pattern)?;
         let (ordinary, limit) = self.options.config(UTF8).ordinary(source)?;
         let mut builder = InnerBuilder::new(&ordinary);
         apply_options!(&self.options, &mut builder);
         builder.nest_limit(limit);
+        let inner = builder.build().map_err(|error| {
+            // This has only the message of a parse error. Parse again to get
+            // the kind.
+            let mut config = self.options.config(UTF8);
+            config.nest_limit(limit);
+            match config.parse(&ordinary) {
+                Err(error) => error.into(),
+                Ok(_) => error::Error::Regex(error),
+            }
+        })?;
         Ok(Regex {
-            inner: builder.build()?,
+            inner,
             pattern: Arc::clone(&self.pattern),
             latin1: self.options.re2.latin1,
         })
@@ -352,6 +367,10 @@ impl RegexBuilder {
     /// Returns an error if the pattern is invalid or exceeds a
     /// compilation limit.
     pub fn build_longest(&self) -> Result<longest::Regex, Error> {
+        Ok(self.build_longest_typed()?)
+    }
+
+    pub(crate) fn build_longest_typed(&self) -> Result<longest::Regex, error::Error> {
         longest::Regex::compile(Arc::clone(&self.pattern), &self.options)
     }
 }

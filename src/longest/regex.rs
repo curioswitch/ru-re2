@@ -16,6 +16,7 @@ use super::{
     CaptureLocations, CaptureMatches, Captures, Match, Matches, RegexBuilder, Split, SplitN, Text,
     UTF8,
 };
+use crate::error;
 use crate::matcher::Matcher;
 use crate::options::Options;
 use crate::re2::group_name::decode;
@@ -47,7 +48,7 @@ impl Regex {
         RegexBuilder::new(re).build_longest()
     }
 
-    pub(crate) fn compile(pattern: Arc<str>, options: &Options) -> Result<Self, Error> {
+    pub(crate) fn compile(pattern: Arc<str>, options: &Options) -> Result<Self, error::Error> {
         let source = options.translate(&pattern)?;
         let mut config = options.config(UTF8);
         let (hir, _) = config.parse_search(&source)?;
