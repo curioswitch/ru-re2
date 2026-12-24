@@ -9,6 +9,9 @@ target=$2
 shift 2
 # Crash reports need the symbols that the release profile strips.
 export CARGO_PROFILE_RELEASE_STRIP=none
+# On Linux, fat LTO drops coverage symbols that AddressSanitizer refers to, so
+# the targets don't link.
+export CARGO_PROFILE_RELEASE_LTO=false
 # Prebuilt cargo-fuzz can default to musl rather than the host triple.
 triple="$(rustc +nightly -vV | sed -n 's/^host: //p')"
 if [[ $target != python ]]; then
