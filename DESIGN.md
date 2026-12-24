@@ -297,11 +297,13 @@ unsupported. A forward declaration of `re2::RE2` declares a second class,
 which makes the name ambiguous in a file that also includes the header.
 
 The Bazel root overrides both `re2` and `ru-re2`. The compatibility module
-aliases `@re2//:re2` to `@ru-re2//:re2_compat`. [The swap script](https://github.com/curioswitch/ru-re2/blob/main/scripts/swap.sh)
+aliases `@re2//:re2` to `@ru-re2//:re2_compat`. [The swap tool](https://github.com/curioswitch/ru-re2/tree/main/crates/ru-re2-swap)
 edits the consumer's module file and uses Bazel's JSON graph to check
-the overrides, direct dependency names and requested `rules_rust` version.
-Run it in a disposable checkout. The swap workflow pins Envoy and cel-cpp
-revisions.
+the overrides and the requested `rules_rust` version. It does not run the
+consumer's build. Run it in a disposable checkout. The swap workflow pins
+Envoy and cel-cpp revisions, and the container images that build them on
+Linux. A runner upgrade therefore does not change their compiler or system
+libraries.
 
 Upstream RE2 disables `-Wmissing-field-initializers` for the rest of each
 translation unit. The ru-re2 headers leave the compiler settings alone.

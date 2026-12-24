@@ -12,6 +12,7 @@
 - `crates/re2-oracle/`, `crates/go-oracle/` and `crates/re2-unicode16/` provide
   the references for the five native fuzz targets in `fuzz/`. The Python
   target compares the bindings with the pinned google-re2 wheel.
+- `crates/ru-re2-swap/` replaces RE2 with ru-re2 in a Bazel workspace.
 - `crates/xtask/` contains the code for `cargo make test-cpp` and `cargo make bazel`.
 
 [DESIGN.md](DESIGN.md) describes the architecture, compatibility checks and
@@ -31,7 +32,7 @@ and run the tasks defined in `Makefile.toml`.
 |---|---|
 | `cargo make check` | Runs `lint`, `test`, `test-fuzz`, `test-cpp`, `bazel` and `python` |
 | `cargo make lint` | Clippy, rustfmt and rustdoc, including private items |
-| `cargo make test` | Tests for `ru-re2` and `ru-re2-cpp`, `no_std` and API compatibility on Linux, macOS and Windows |
+| `cargo make test` | Tests for `ru-re2`, `ru-re2-cpp` and `ru-re2-swap`, `no_std` and API compatibility on Linux, macOS and Windows |
 | `cargo make coverage` | Measures the standard tests with cargo-llvm-cov and llvm-tools-preview |
 | `cargo make test-asan` | Tests for `ru-re2` and `ru-re2-cpp` under AddressSanitizer (nightly with rust-src) |
 | `cargo make test-tsan` | Shared regex searches under ThreadSanitizer (nightly with rust-src) |

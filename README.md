@@ -168,10 +168,16 @@ local_path_override(module_name = "ru-re2", path = "<checkout>")
 ```
 
 Check that `bazel mod graph` shows a single `re2@_`. To try the change in
-a disposable checkout, run `scripts/swap.sh <workspace> <bazel args>`.
-It appends the local overrides to the workspace's `MODULE.bazel`, checks
-the module graph with `jq` and runs Bazel. It rejects overrides from a
-different checkout. CI uses this script to [test Envoy and cel-cpp](DESIGN.md#84-compatibility-headers).
+a disposable checkout, run this command from the ru-re2 checkout.
+
+```bash
+cargo run -p ru-re2-swap -- <workspace> .
+```
+
+It appends the local overrides and a dependency on `ru-re2` to the
+workspace's `MODULE.bazel`, and checks the module graph. Then run Bazel in
+the workspace as usual. It rejects overrides from a different checkout. CI
+uses this tool to [test Envoy and cel-cpp](DESIGN.md#84-compatibility-headers).
 
 #### Sharing the Rust runtime
 
