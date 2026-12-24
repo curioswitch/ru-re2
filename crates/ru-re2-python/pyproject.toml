@@ -45,7 +45,7 @@ dev = [
   { include-group = "test" },
 ]
 bench = ["google-re2==1.1.20261208"]
-test = ["pytest==9.2.0"]
+test = ["pytest==9.2.0", "pytest-benchmark==5.3.1"]
 
 [build-system]
 requires = ["maturin>=1.12,<2.0"]
@@ -76,8 +76,16 @@ help = "Run the Python tests"
 cmd = "pytest"
 
 [tool.poe.tasks.bench]
-help = "Benchmark ru-re2 against google-re2 and re"
-cmd = "uv run --locked --group bench --no-build-package google-re2 python bench/bench.py"
+help = "Benchmark ru-re2 against google-re2 and re, and save the results in .benchmarks/"
+cmd = "uv run --locked --group bench --no-build-package google-re2 pytest tests/test_benchmark.py --benchmark-enable --benchmark-autosave"
+
+[tool.poe.tasks.test-bench]
+help = "Run each benchmark once, including those of google-re2"
+cmd = "uv run --locked --group bench --no-build-package google-re2 pytest tests/test_benchmark.py"
+
+[tool.poe.tasks.bench-compare]
+help = "Compare the runs that bench saved in .benchmarks/"
+cmd = "pytest-benchmark compare --group-by=func,param:case --sort=name"
 
 [tool.poe.tasks.generate-stub]
 help = "Generate the public type stub from PyO3 introspection"
@@ -167,7 +175,11 @@ pythonVersion = "3.11"
 reportMissingModuleSource = false
 
 [tool.pytest]
-addopts = ["--doctest-modules"]
+addopts = [
+  "--benchmark-disable",
+  "--benchmark-group-by=func,param:case",
+  "--doctest-modules",
+]
 filterwarnings = ["error"]
 strict_xfail = true
 testpaths = ["tests"]
@@ -230,11 +242,10 @@ ignore = [
   "FBT003",
   "S101",
   "S301",  # Round trips of objects created by the tests.
-  "S311",  # Deterministic shuffles.
+  "S311",  # Deterministic shuffles and benchmark texts.
   "SLOT000",  # Tests use str subclasses with instance attributes.
   "RUF001",  # Deliberate Unicode test cases.
 ]
-"bench/**/*.py" = ["ANN", "INP001", "S311", "T201"]
 
 [tool.ruff.lint.isort]
 required-imports = ["from __future__ import annotations"]

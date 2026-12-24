@@ -1,0 +1,35 @@
+# Benchmarks of the C++ binding against RE2; see `cargo make bench`.
+
+[package]
+name = "ru-re2-bench"
+version = "0.0.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[features]
+# Build RE2 and the C++ binding. Without it the library is empty and workspace
+# builds skip both.
+re2 = ["dep:re2-oracle", "dep:ru-re2-cpp"]
+
+[dependencies]
+re2-oracle = { workspace = true, features = ["ndebug", "re2"], optional = true }
+ru-re2-cpp = { path = "../ru-re2-cpp", optional = true }
+
+[build-dependencies]
+cc.workspace = true
+
+[dev-dependencies]
+criterion = { version = "0.8.2", default-features = false, features = ["cargo_bench_support"] }
+
+[lib]
+bench = false
+
+[[bench]]
+name = "cpp"
+harness = false
+required-features = ["re2"]
+
+[lints]
+workspace = true
