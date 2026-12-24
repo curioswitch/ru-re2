@@ -51,8 +51,7 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.14.0"
-          # The newest version that google-re2 has a wheel for.
-          python-version: "3.14"
+          python-version: "3.15"
       - name: Setup rust
         run: rustup update
       - uses: Swatinem/rust-cache@c19371144df3bb44fab255c43d04cbc2ab54d1c4 # v2.9.1
