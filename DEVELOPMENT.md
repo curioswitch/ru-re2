@@ -42,6 +42,20 @@ and run the tasks defined in `Makefile.toml`.
 | `cargo make check-targets` | Builds for WebAssembly and s390x Linux with both rustup targets installed |
 | `cargo make check-msrv` | Checks `ru-re2` and `ru-re2-cpp` with the Rust 1.88 toolchain and jq |
 
+## Documentation
+
+The site in `docs/` covers Rust, C++ and Python. It is built with
+[Zensical](https://zensical.org/) and needs only uv. The Python API reference
+comes from the docstrings in `crates/ru-re2-python/ru_re2/_ru_re2.pyi`.
+
+| Command | Purpose |
+|---|---|
+| `cargo make docs` | Build the site into `site/` and fail on warnings |
+| `cargo make docs-serve` | Serve the site locally and rebuild it on changes |
+
+The [docs workflow](https://github.com/curioswitch/ru-re2/blob/main/.github/workflows/docs.yaml)
+builds the site on pull requests and publishes it to GitHub Pages from `main`.
+
 ## Compatibility tests
 
 The Rust tests include ports of RE2's own tests. The exhaustive tests and the

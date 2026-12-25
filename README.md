@@ -71,7 +71,7 @@ assert_eq!(Regex::new("a|ab").unwrap().find("ab").unwrap().as_str(), "a");
 assert_eq!(longest::Regex::new("a|ab").unwrap().find("ab").unwrap().as_str(), "ab");
 ```
 
-Run `cargo doc -p ru-re2 --open` for the Rust API documentation.
+See [docs.rs](https://docs.rs/ru-re2) for the Rust API documentation.
 For `no_std` builds with `alloc`, set `default-features = false`.
 
 ## C++
@@ -201,3 +201,94 @@ which is the default for `cc_test` on Linux, also set this flag.
 ```bash
 --@rules_rust//rust/settings:default_allocator_library=@rules_rust//ffi/cc/empty
 ```
+
+## Performance
+
+Benchmarks are run against every change to the library on `main` in the
+[bench](https://github.com/curioswitch/ru-re2/actions/workflows/bench.yaml) workflow. GitHub action
+runners are highly virtualized and do not have stable performance across runs, but the relative numbers
+within a run should still be somewhat, though not precisely, informative.
+
+The benchmarks compare the C++ library with RE2. Full results can be viewed in the workflow,
+a sample of results for one run looks like this
+
+```text
+name \ time/op                                   re2     ru-re2
+Find                                          127 ns     116 ns     -9.0%
+FindSubmatch                                  276 ns     209 ns    -24.4%
+FindAllNoMatches                             72.0 ns    76.6 ns     +6.3%
+FindAllAlternation                           1.53 ms    56.5 µs    -96.3%
+FindAllWords                                 3.34 ms    3.23 ms     -3.3%
+FindAllUnicode                               1.29 ms    1.13 ms    -12.3%
+ReplaceAll                                    508 ns     323 ns    -36.4%
+MatchClass                                    194 ns    66.8 ns    -65.6%
+AnchoredLiteralShortNonMatch                 35.8 ns    57.5 ns    +60.5%
+OnePassLongPrefix                            70.4 ns     100 ns    +42.2%
+HTTPPartialMatch                              410 ns     323 ns    -21.3%
+SmallHTTPPartialMatch                        91.9 ns     115 ns    +24.7%
+FullMatchEmail                               86.0 ns    83.5 ns     -2.8%
+Compile/Onepass                              4.54 µs    27.6 µs   +506.9%
+Compile/Medium                               9.35 µs    34.7 µs   +271.2%
+Compile/Hard                                 87.2 µs     242 µs   +177.4%
+Compile/Email                                5.59 µs    22.2 µs   +297.8%
+Compile/Unicode                              28.1 ms    16.7 ms    -40.6%
+Compile/Repeat                               28.2 µs    36.3 µs    +28.9%
+Match/Easy0/16                               64.8 ns    47.0 ns    -27.5%
+Match/Easy0/1K                               64.8 ns    58.9 ns     -9.0%
+Match/Easy0/1M                               65.9 ns    60.0 ns     -8.9%
+Match/Hard/16                                64.6 ns    47.0 ns    -27.2%
+Match/Hard/1K                                64.8 ns    59.4 ns     -8.3%
+Match/Hard/1M                                64.7 ns    59.1 ns     -8.6%
+Match/Hard1/16                               83.2 ns    74.0 ns    -11.2%
+Match/Hard1/32                                111 ns    62.5 ns    -43.5%
+Match/Hard1/1K                               1.72 µs     143 ns    -91.7%
+Match/Hard1/32K                              53.3 µs    2.78 µs    -94.8%
+Match/Hard1/1M                               1.70 ms    88.1 µs    -94.8%
+Match/Hard1/32M                              54.5 ms    2.88 ms    -94.7%
+Match_onepass_regex/16                       96.2 ns    81.8 ns    -15.0%
+Match_onepass_regex/1K                       1.73 µs    2.00 µs    +15.5%
+Match_onepass_regex/1M                       1.73 ms    1.98 ms    +14.8%
+SearchPhone/1K                               1.88 µs    2.62 µs    +39.0%
+SearchPhone/32K                              53.8 µs     108 µs   +101.1%
+SearchPhone/1M                               1.72 ms    4.18 ms   +143.8%
+MatchParallelShared/threads=1                87.1 ns    98.2 ns    +12.8%
+MatchParallelShared/threads=4                 500 ns     188 ns    -62.4%
+ParallelSearch/FindSubmatchIndex/threads=1   1.91 µs     231 ns    -87.9%
+ParallelSearch/FindSubmatchIndex/threads=4   2.74 µs     431 ns    -84.3%
+Set/Routes                                    115 ns     111 ns     -2.9%
+Set/Words/Line                                202 ns    72.4 ns    -64.2%
+Set/Words/32K                                54.5 µs    2.99 µs    -94.5%
+Set/Fields/Line                               267 ns     545 ns   +104.4%
+Set/Fields/32K                               73.1 µs     183 µs   +150.6%
+Set/Dense/Line                                875 ns    2.75 µs   +214.8%
+Set/Dense/32K                                 293 µs     980 µs   +234.1%
+Set/RoutesSubmatch                            264 ns     443 ns    +67.7%
+```
+
+Most searches of small inputs take a similar time or are faster with ru-re2. RE2 is faster for some
+anchored patterns, such as `AnchoredLiteralShortNonMatch`, where both take less than 100ns.
+
+The match benchmarks show how performance changes with input size. The expressions for `Easy0` and `Hard`
+end with `$`, and both libraries can reject the text from its end, so the size does not matter. Notable
+is `Hard1`, which has to read all of it. The expression is
+`ABCD|CDEF|EFGH|GHIJ|IJKL|KLMN|MNOP|OPQR|QRST|STUV|UVWX|WXYZ`, a simple OR of literals, and ru-re2 is
+about 20 times faster from 32KB. `regex` has vectorized searches for sets of literals like this one,
+which also help `FindAllAlternation`. Without literals to search for, RE2 can be faster, as in
+`Match_onepass_regex` and `SearchPhone`, which looks for a phone number at the end of the text.
+
+The parallel benchmarks search from several threads that share one compiled expression. With four threads
+instead of one, a short search such as `MatchParallelShared` takes RE2 about 6 times as long, compared to
+1.9 times for ru-re2. Longer searches, such as `FindSubmatchIndex`, take less than twice as long in both.
+
+The compilation benchmarks show that ru-re2 is usually slower to compile expressions, by about 3 to 6
+times for four of the six here. This includes translating the expression before `regex` compiles it.
+It is a common tradeoff in regex libraries to take longer to compile for faster execution - compile an expression once
+and reuse it where possible.
+
+The set benchmarks use `RE2::Set` to match 6 to 8 expressions at once. `Routes` matches a path against 8
+anchored routes, and the others search one log line or 32KB of logs. The two libraries take a similar
+time for `Routes`. `Words` looks for literals such as `ERROR`, where vectorized searches make ru-re2
+about 18 times faster for 32KB. RE2 is 2 to 2.5 times faster for `Fields`, with expressions such as
+`id=[0-9]+`, and more than 3 times faster for `Dense`, with expressions such as `\w+` that match almost
+everywhere. `RoutesSubmatch` instead searches for the routes joined with `|` into one expression, to also
+find the ID in the path.

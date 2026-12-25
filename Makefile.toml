@@ -171,6 +171,22 @@ description = "Run the same API parity tests against the regex crate"
 command = "cargo"
 args = ["test", "--locked", "-p", "api-parity", "--features", "upstream"]
 
+[tasks.docs]
+description = "Build the documentation site into site/ (needs uv)"
+command = "uv"
+args = [
+  "run", "--project", "crates/ru-re2-python", "--locked", "--only-group", "docs",
+  "zensical", "build", "--clean", "--strict",
+]
+
+[tasks.docs-serve]
+description = "Serve the documentation site locally (needs uv)"
+command = "uv"
+args = [
+  "run", "--project", "crates/ru-re2-python", "--locked", "--only-group", "docs",
+  "zensical", "serve",
+]
+
 [tasks.python-lint]
 description = "Lint the Python package and Rust extension"
 cwd = "crates/ru-re2-python"

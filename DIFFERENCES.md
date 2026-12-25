@@ -77,7 +77,7 @@ In Python, google-re2 converts byte positions to character positions, which can 
 Two details apply only to Python strings:
 
 - A Latin-1 pattern can match part of a character. ru-re2 extends such a match to the end of the character.
-- `Set.Match` doesn't return positions, so it still counts a match inside a character, as google-re2 does.
+- `Set.match` doesn't return positions, so it still counts a match inside a character, as google-re2 does.
 
 ### Malformed UTF-8 never matches
 
@@ -148,6 +148,8 @@ ru-re2 adds a few conveniences:
 - You can pass [`re` flags](https://github.com/curioswitch/ru-re2/blob/main/crates/ru-re2-python/README.md#patterns-and-options) such as `re.I`, and patterns have a `flags` attribute.
 - `start`, `end` and `span` on a match accept a group's name.
 - `Options` accepts keyword arguments, and can be copied and pickled.
+- The types of patterns and matches are public, as `Regexp` and `Match`. `_Regexp` and `_Match` are aliases of them.
+- `PatternError` replaces `error`, and the methods of `Set` have lowercase names, such as `searchset` and `add`. The original names still work and don't warn at runtime, but type checkers can report them as deprecated.
 
 Replacement templates keep non-ASCII text as written. `sub('a', 'é', 'a')` returns `'é'`, where google-re2 returns `'Ã©'`. Invalid escapes still warn or raise, but the details of the messages differ.
 
@@ -163,7 +165,7 @@ Other small differences:
 - `pos` and `endpos` raise `OverflowError` for integers that don't fit in a C integer.
 - `finditer` checks the text's type when you call it, not at the first `next()`, and it doesn't return a generator. Each match's `pos` is the one you passed.
 - Matches can't be pickled. Copying a match returns the same object, and so does copying a pattern in most cases.
-- `Set` has no constructor. Use `SearchSet`, `MatchSet` or `FullMatchSet`. `Set.Match` returns indexes in ascending order.
+- `Set` has no constructor. Use `searchset`, `matchset` or `fullmatchset`. `Set.match` returns indexes in ascending order.
 - For subclasses of `str` and `bytes`, an overridden `len()` or slice is ignored.
 - Some `TypeError` and `AttributeError` messages are worded differently.
 

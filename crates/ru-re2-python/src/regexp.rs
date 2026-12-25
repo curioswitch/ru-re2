@@ -23,15 +23,19 @@ use crate::{compile_error, unsupported};
 
 /// A compiled pattern.
 ///
-/// Do not mutate text during a search or while a finditer iterator is active.
-#[pyclass(name = "_Regexp", module = "ru_re2._ru_re2", frozen)]
+/// Thread safety:
+///     The text must not be mutated during a search or while a finditer iterator
+///     is active.
+#[pyclass(module = "ru_re2._ru_re2", frozen)]
 pub struct Regexp {
     pattern: Py<PyAny>,
+    /// The options used to compile the pattern.
     #[pyo3(get)]
     options: Options,
     /// The `re` flags. `re.UNICODE` is set for a str pattern.
     #[pyo3(get)]
     flags: u32,
+    /// The number of capture groups.
     #[pyo3(get)]
     pub groups: usize,
     /// Group names in sorted order. Keys have the same type as the pattern.
@@ -98,7 +102,7 @@ impl Regexp {
         let is_str = pattern.is_instance_of::<PyString>();
         let settings = options.re2(flags);
         if is_str && settings.encoding == __re2::Encoding::Latin1 {
-            return Err(crate::Error::new_err(
+            return Err(crate::PatternError::new_err(
                 "string type of pattern is str, but encoding specified in options is LATIN1",
             ));
         }
@@ -137,6 +141,23 @@ impl Regexp {
 #[pymethods]
 impl Regexp {
     /// Returns the first match between pos and endpos, or None.
+    ///
+    /// Thread safety:
+    ///     The text must not be concurrently mutated during this operation.
+    ///
+    /// Args:
+    ///     text: The `str`, `bytes` or byte buffer to search.
+    ///     pos: The offset where the search starts. Defaults to the start of `text`.
+    ///     endpos: The offset where the search ends. Defaults to the end of `text`.
+    ///
+    /// Returns:
+    ///     The first match, or `None` if there is no match.
+    ///
+    /// Raises:
+    ///     ru_re2.PatternError: If matching requires an additional matcher that exceeds
+    ///         `max_mem`.
+    ///     BufferError: If `text` is a buffer but not a one-dimensional sequence of
+    ///         bytes.
     #[pyo3(signature = (text, pos: "int | None"=None, endpos: "int | None"=None))]
     pub(crate) fn search<'py>(
         slf: &Bound<'py, Self>,
@@ -148,6 +169,21 @@ impl Regexp {
     }
 
     /// Returns a match starting at pos, or None.
+    ///
+    /// Thread safety:
+    ///     The text must not be concurrently mutated during this operation.
+    ///
+    /// Args:
+    ///     text: The `str`, `bytes` or byte buffer to search.
+    ///     pos: The offset where the search starts. Defaults to the start of `text`.
+    ///     endpos: The offset where the search ends. Defaults to the end of `text`.
+    ///
+    /// Returns:
+    ///     The match, or `None` if the text at `pos` does not match.
+    ///
+    /// Raises:
+    ///     BufferError: If `text` is a buffer but not a one-dimensional sequence of
+    ///         bytes.
     #[pyo3(signature = (text, pos: "int | None"=None, endpos: "int | None"=None))]
     pub(crate) fn r#match<'py>(
         slf: &Bound<'py, Self>,
@@ -159,6 +195,21 @@ impl Regexp {
     }
 
     /// Returns a match covering the range from pos to endpos, or None.
+    ///
+    /// Thread safety:
+    ///     The text must not be concurrently mutated during this operation.
+    ///
+    /// Args:
+    ///     text: The `str`, `bytes` or byte buffer to search.
+    ///     pos: The offset where the search starts. Defaults to the start of `text`.
+    ///     endpos: The offset where the search ends. Defaults to the end of `text`.
+    ///
+    /// Returns:
+    ///     The match, or `None` if the range as a whole does not match.
+    ///
+    /// Raises:
+    ///     BufferError: If `text` is a buffer but not a one-dimensional sequence of
+    ///         bytes.
     #[pyo3(signature = (text, pos: "int | None"=None, endpos: "int | None"=None))]
     pub(crate) fn fullmatch<'py>(
         slf: &Bound<'py, Self>,
@@ -171,7 +222,22 @@ impl Regexp {
 
     /// Yields non-overlapping matches between pos and endpos.
     ///
-    /// Do not mutate text while the iterator is active.
+    /// Thread safety:
+    ///     The text must not be mutated while the iterator is active.
+    ///
+    /// Args:
+    ///     text: The `str`, `bytes` or byte buffer to search.
+    ///     pos: The offset where the search starts. Defaults to the start of `text`.
+    ///     endpos: The offset where the search ends. Defaults to the end of `text`.
+    ///
+    /// Returns:
+    ///     An iterator over the matches.
+    ///
+    /// Raises:
+    ///     ru_re2.PatternError: If matching requires an additional matcher that exceeds
+    ///         `max_mem`.
+    ///     BufferError: If `text` is a buffer but not a one-dimensional sequence of
+    ///         bytes.
     #[pyo3(signature = (text, pos: "int | None"=None, endpos: "int | None"=None))]
     pub(crate) fn finditer(
         slf: &Bound<'_, Self>,
@@ -184,6 +250,25 @@ impl Regexp {
     }
 
     /// Returns the matched text or capture values for each non-overlapping match.
+    ///
+    /// Thread safety:
+    ///     The text must not be concurrently mutated during this operation.
+    ///
+    /// Args:
+    ///     text: The `str`, `bytes` or byte buffer to search.
+    ///     pos: The offset where the search starts. Defaults to the start of `text`.
+    ///     endpos: The offset where the search ends. Defaults to the end of `text`.
+    ///
+    /// Returns:
+    ///     A list with an item for each match. An item is the matched text if the
+    ///     pattern has no groups, the capture if it has one, or a tuple of captures
+    ///     if it has several. Groups that did not match are empty.
+    ///
+    /// Raises:
+    ///     ru_re2.PatternError: If matching requires an additional matcher that exceeds
+    ///         `max_mem`.
+    ///     TypeError: If the type of `text` cannot be constructed without arguments,
+    ///         such as `memoryview`.
     #[pyo3(signature = (text, pos: "int | None"=None, endpos: "int | None"=None) -> "list[Any]")]
     pub(crate) fn findall<'py>(
         slf: &Bound<'py, Self>,
@@ -214,6 +299,24 @@ impl Regexp {
     }
 
     /// Splits the input at matches and includes captured separators.
+    ///
+    /// Thread safety:
+    ///     The text must not be concurrently mutated during this operation.
+    ///
+    /// Args:
+    ///     text: The `str`, `bytes` or byte buffer to split.
+    ///     maxsplit: The maximum number of splits. Zero means no limit and a
+    ///         negative value means no splits.
+    ///
+    /// Returns:
+    ///     The pieces of `text` and any captures between them. Captures that did not
+    ///     match are `None`.
+    ///
+    /// Raises:
+    ///     ru_re2.PatternError: If matching requires an additional matcher that exceeds
+    ///         `max_mem`.
+    ///     BufferError: If `text` is a buffer but not a one-dimensional sequence of
+    ///         bytes.
     #[pyo3(signature = (text, maxsplit=0) -> "list[AnyStr | Any]")]
     pub(crate) fn split<'py>(
         slf: &Bound<'py, Self>,
@@ -228,6 +331,27 @@ impl Regexp {
     }
 
     /// Returns the new text and the number of replacements.
+    ///
+    /// Thread safety:
+    ///     The text must not be concurrently mutated during this operation.
+    ///
+    /// Args:
+    ///     repl: A replacement template, or a callable that takes a match and
+    ///         returns its replacement. A callable must not mutate `text`.
+    ///     text: The `str`, `bytes` or byte buffer to search.
+    ///     count: The maximum number of replacements. Zero means no limit and a
+    ///         negative value means no replacements.
+    ///
+    /// Returns:
+    ///     The text with matches replaced and the number of replacements.
+    ///
+    /// Raises:
+    ///     ru_re2.PatternError: If matching requires an additional matcher that exceeds
+    ///         `max_mem`.
+    ///     IndexError: If the template refers to a group that does not exist.
+    ///     ValueError: If the template contains an invalid escape.
+    ///     TypeError: If the type of `text` cannot be constructed without arguments,
+    ///         such as `memoryview`.
     #[pyo3(signature = (repl, text, count=0))]
     pub(crate) fn subn<'py>(
         slf: &Bound<'py, Self>,
@@ -274,7 +398,28 @@ impl Regexp {
         Ok((AnyStrResult(result), count))
     }
 
-    /// Replaces up to count matches using a template or callback. Zero means all matches.
+    /// Replaces matches using a template or callback.
+    ///
+    /// Thread safety:
+    ///     The text must not be concurrently mutated during this operation.
+    ///
+    /// Args:
+    ///     repl: A replacement template, or a callable that takes a match and
+    ///         returns its replacement. A callable must not mutate `text`.
+    ///     text: The `str`, `bytes` or byte buffer to search.
+    ///     count: The maximum number of replacements. Zero means no limit and a
+    ///         negative value means no replacements.
+    ///
+    /// Returns:
+    ///     The text with matches replaced.
+    ///
+    /// Raises:
+    ///     ru_re2.PatternError: If matching requires an additional matcher that exceeds
+    ///         `max_mem`.
+    ///     IndexError: If the template refers to a group that does not exist.
+    ///     ValueError: If the template contains an invalid escape.
+    ///     TypeError: If the type of `text` cannot be constructed without arguments,
+    ///         such as `memoryview`.
     #[pyo3(signature = (repl, text, count=0))]
     pub(crate) fn sub<'py>(
         slf: &Bound<'py, Self>,
@@ -307,9 +452,9 @@ impl Regexp {
         Ok((py.import("ru_re2")?.getattr("compile")?, args))
     }
 
-    #[pyo3(signature = (*args: "Any"))]
-    fn possiblematchrange(_slf: &Bound<'_, Self>, args: &Bound<'_, PyTuple>) -> PyResult<Never> {
-        let _ = args;
+    #[pyo3(signature = (maxlen: "Any"))]
+    fn possiblematchrange(_slf: &Bound<'_, Self>, maxlen: &Bound<'_, PyAny>) -> PyResult<Never> {
+        let _ = maxlen;
         Err(unsupported())
     }
 
@@ -352,13 +497,16 @@ impl Regexp {
 pub type Span = Option<(usize, usize)>;
 
 /// A match and its capture offsets in the original input.
-#[pyclass(name = "_Match", module = "ru_re2._ru_re2", frozen)]
+#[pyclass(module = "ru_re2._ru_re2", frozen, generic)]
 pub struct Match {
+    /// The compiled pattern that produced the match.
     #[pyo3(get, name = "re")]
     pub regexp: Py<Regexp>,
     pub text: Py<PyAny>,
+    /// The offset where the search started.
     #[pyo3(get)]
     pub pos: usize,
+    /// The offset where the search ended.
     #[pyo3(get)]
     pub endpos: usize,
     /// The offsets of each group in the text, in characters for a `str`.
@@ -391,6 +539,7 @@ impl Match {
         SelfResult(slf)
     }
 
+    /// The text passed to the search.
     #[getter]
     fn string<'py>(&self, py: Python<'py>) -> AnyStrResult<'py> {
         AnyStrResult(self.text.bind(py).clone())
@@ -401,10 +550,17 @@ impl Match {
         Ok(self.capture(group.0.py(), index)?.map(AnyStrResult))
     }
 
-    /// Returns the whole match by default.
+    /// Returns the text of one or more groups.
     ///
-    /// Pass one name or index for a single value or several for a tuple.
-    /// Unmatched groups yield None.
+    /// Args:
+    ///     *groups: The numbers or names of the groups. Defaults to the whole match.
+    ///
+    /// Returns:
+    ///     The text of a single group, or a tuple if several are given. Groups that
+    ///     did not match are `None`.
+    ///
+    /// Raises:
+    ///     IndexError: If a group does not exist.
     #[pyo3(signature = (*groups))]
     fn group<'py>(&self, groups: &Bound<'py, PyTuple>) -> PyResult<Bound<'py, PyAny>> {
         let py = groups.py();
@@ -422,7 +578,13 @@ impl Match {
         }
     }
 
-    /// Returns all captures as a tuple, using default for unmatched groups.
+    /// Returns all captures as a tuple.
+    ///
+    /// Args:
+    ///     default: The value for groups that did not match.
+    ///
+    /// Returns:
+    ///     The text of each group, or `default` if it did not match.
     #[pyo3(signature = (default=None) -> "tuple[AnyStr | Any, ...]")]
     fn groups<'py>(
         &self,
@@ -433,7 +595,14 @@ impl Match {
         PyTuple::new(py, items.collect::<PyResult<Vec<_>>>()?)
     }
 
-    /// Returns named captures as a dictionary, using default for unmatched groups.
+    /// Returns named captures as a dictionary.
+    ///
+    /// Args:
+    ///     default: The value for groups that did not match.
+    ///
+    /// Returns:
+    ///     A map from the name of each group to its text, or to `default` if it did
+    ///     not match.
     #[pyo3(signature = (default=None) -> "dict[Any, AnyStr | Any]")]
     fn groupdict<'py>(
         &self,
@@ -447,7 +616,16 @@ impl Match {
         Ok(groups)
     }
 
-    /// Returns the start and end offsets of a group, or (-1, -1) if it did not match.
+    /// Returns the start and end offsets of a group.
+    ///
+    /// Args:
+    ///     group: The group's number or name. Defaults to the whole match.
+    ///
+    /// Returns:
+    ///     The start and end offsets, or `(-1, -1)` if the group did not match.
+    ///
+    /// Raises:
+    ///     IndexError: If the group does not exist.
     #[pyo3(signature = (group=None))]
     fn span(&self, group: Option<Group<'_, '_>>) -> PyResult<(isize, isize)> {
         let index = match group {
@@ -459,19 +637,47 @@ impl Match {
         }))
     }
 
-    /// Returns the start offset of a group, or -1 if it did not match.
+    /// Returns the start offset of a group.
+    ///
+    /// Args:
+    ///     group: The group's number or name. Defaults to the whole match.
+    ///
+    /// Returns:
+    ///     The start offset, or -1 if the group did not match.
+    ///
+    /// Raises:
+    ///     IndexError: If the group does not exist.
     #[pyo3(signature = (group=None))]
     fn start(&self, group: Option<Group<'_, '_>>) -> PyResult<isize> {
         Ok(self.span(group)?.0)
     }
 
-    /// Returns the offset just past the group, or -1 if it did not match.
+    /// Returns the offset just past the group.
+    ///
+    /// Args:
+    ///     group: The group's number or name. Defaults to the whole match.
+    ///
+    /// Returns:
+    ///     The end offset, or -1 if the group did not match.
+    ///
+    /// Raises:
+    ///     IndexError: If the group does not exist.
     #[pyo3(signature = (group=None))]
     fn end(&self, group: Option<Group<'_, '_>>) -> PyResult<isize> {
         Ok(self.span(group)?.1)
     }
 
     /// Expands capture references in the replacement template using this match.
+    ///
+    /// Args:
+    ///     template: The replacement template, as for `sub`.
+    ///
+    /// Returns:
+    ///     The expanded template.
+    ///
+    /// Raises:
+    ///     IndexError: If the template refers to a group that does not exist.
+    ///     ValueError: If the template contains an invalid escape.
     fn expand<'py>(&self, template: AnyStr<'_, 'py>) -> PyResult<AnyStrResult<'py>> {
         let template = &template.0;
         let py = template.py();

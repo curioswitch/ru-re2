@@ -6,7 +6,7 @@
 from __future__ import annotations
 
 
-class error(Exception):  # noqa: N801, N818 - google-re2 API
+class PatternError(Exception):
     """An invalid pattern or option."""
 
     __slots__ = ()

@@ -5,6 +5,8 @@
 
 from __future__ import annotations
 
+import re
+
 import pytest
 
 import ru_re2
@@ -26,9 +28,9 @@ def test_unicode_16_case_folding():
 def test_default_limits():
     assert ru_re2.compile(r"\pL{244}").groups == 0
     for count in (245, 447):
-        with pytest.raises(ru_re2.error, match="pattern too large"):
+        with pytest.raises(ru_re2.PatternError, match="pattern too large"):
             ru_re2.compile(rf"\pL{{{count}}}")
-    with pytest.raises(ru_re2.error, match="nested parentheses/brackets"):
+    with pytest.raises(ru_re2.PatternError, match="nested parentheses/brackets"):
         ru_re2.compile("(" * 300 + "a" + ")" * 300)
 
 
@@ -46,7 +48,7 @@ def test_groups_repeated_zero_times():
 
 
 def test_capture_names():
-    with pytest.raises(ru_re2.error) as error:
+    with pytest.raises(ru_re2.PatternError) as error:
         ru_re2.compile("(?P<é>a)")
     assert error.value.args == ("invalid named capture group: (?P<é>".encode(),)
 
@@ -81,15 +83,15 @@ def test_fullmatch_preserves_context():
 
 
 def test_set_with_a_small_memory_budget():
-    patterns = ru_re2.Set.SearchSet(ru_re2.Options(max_mem=4096))
+    patterns = ru_re2.Set.searchset(ru_re2.Options(max_mem=4096))
     for count in range(10, 14):
-        patterns.Add(f"a[ab]{{{count}}}c")
-    patterns.Compile()
-    assert patterns.Match("ab" * 5000 + "a" * 15 + "c") == [0, 1, 2, 3]
+        patterns.add(f"a[ab]{{{count}}}c")
+    patterns.compile()
+    assert patterns.match("ab" * 5000 + "a" * 15 + "c") == [0, 1, 2, 3]
 
 
 def test_max_mem():
-    with pytest.raises(ru_re2.error, match="pattern too large"):
+    with pytest.raises(ru_re2.PatternError, match="pattern too large"):
         ru_re2.compile(r"(\d+)", ru_re2.Options(max_mem=200))
     for limit in (450, 0):
         assert ru_re2.compile(r"(\d+)", ru_re2.Options(max_mem=limit)).groups == 1
@@ -115,10 +117,10 @@ def test_posix_syntax():
     assert ru_re2.findall("^.$", "a\nb", options) == ["a", "b"]
     assert ru_re2.fullmatch("a**", "aa", options)
     for pattern in (r"\d", r"\b", "(?:a)", "[a-b-c]"):
-        with pytest.raises(ru_re2.error):
+        with pytest.raises(ru_re2.PatternError):
             ru_re2.compile(pattern, options)
-        with pytest.raises(ru_re2.error, match="failed to add"):
-            ru_re2.Set.SearchSet(options).Add(pattern)
+        with pytest.raises(ru_re2.PatternError, match="failed to add"):
+            ru_re2.Set.searchset(options).add(pattern)
     options.perl_classes = options.word_boundary = options.one_line = True
     assert ru_re2.findall(r"\b\d", "1 a1 2", options) == ["1", "2"]
     assert ru_re2.findall("^.$", "a\nb", options) == []
@@ -126,10 +128,10 @@ def test_posix_syntax():
 
 def test_rejects_any_byte():
     for pattern in (r"\C", rb"^\C$"):
-        with pytest.raises(ru_re2.error, match="invalid escape sequence"):
+        with pytest.raises(ru_re2.PatternError, match="invalid escape sequence"):
             ru_re2.compile(pattern)
-    with pytest.raises(ru_re2.error, match="failed to add"):
-        ru_re2.Set.SearchSet().Add(r"\C")
+    with pytest.raises(ru_re2.PatternError, match="failed to add"):
+        ru_re2.Set.searchset().add(r"\C")
 
 
 def test_never_capture_disables_named_groups():
@@ -140,10 +142,10 @@ def test_matches_start_on_character_boundaries():
     assert spans(r"\B", "xéx") == []
     assert spans(r"\B", "xéx".encode()) == [(2, 2)]
     assert spans(rb"\B", "x中") == [(2, 2)]
-    patterns = ru_re2.Set.SearchSet()
-    patterns.Add(r"\B")
-    patterns.Compile()
-    assert patterns.Match("xéx") == [0]
+    patterns = ru_re2.Set.searchset()
+    patterns.add(r"\B")
+    patterns.compile()
+    assert patterns.match("xéx") == [0]
 
 
 def test_latin1_offsets_in_strings():
@@ -188,7 +190,7 @@ def test_dot_skips_malformed_utf8():
 def test_malformed_pattern():
     # RE2 blames the `)` in the last one, which comes before the malformed byte.
     for pattern in (b"\xed\xa0\x80", b"\\p\xed\xa0\x80", b")\xff"):
-        with pytest.raises(ru_re2.error) as error:
+        with pytest.raises(ru_re2.PatternError) as error:
             ru_re2.compile(pattern)
         assert error.value.args == (b"invalid UTF-8",)
 
@@ -198,7 +200,7 @@ def test_nullable_loop_priority():
 
 
 def test_repeat_count_overflow():
-    with pytest.raises(ru_re2.error, match="invalid repetition size"):
+    with pytest.raises(ru_re2.PatternError, match="invalid repetition size"):
         ru_re2.compile("a{1000000000}")
 
 
@@ -206,8 +208,39 @@ def test_unsupported_methods():
     regexp = ru_re2.compile("ab*c")
     with pytest.raises(NotImplementedError):
         regexp.possiblematchrange(9)
+    with pytest.raises(NotImplementedError):
+        regexp.possiblematchrange(maxlen=9)
     for attr in ("programfanout", "reverseprogramfanout"):
         with pytest.raises(NotImplementedError):
             getattr(regexp, attr)
     with pytest.raises(NotImplementedError):
         ru_re2.Filter()
+
+
+def test_google_names():
+    assert ru_re2.error is ru_re2.PatternError
+    assert ru_re2._Regexp is ru_re2.Regexp is type(ru_re2.compile("a"))
+    assert ru_re2._Match is ru_re2.Match is type(ru_re2.search("a", "a"))
+
+
+def test_match_is_generic():
+    alias = ru_re2.Match[str]
+    assert (alias.__origin__, alias.__args__) == (ru_re2.Match, (str,))
+
+
+@pytest.mark.parametrize(
+    ("name", "expected"),
+    [("SearchSet", [0, 1]), ("MatchSet", [0]), ("FullMatchSet", None)],
+)
+def test_google_set_methods(name, expected):
+    make = getattr(ru_re2.Set, name.lower())
+    google_make = getattr(ru_re2.Set, name)
+    # Both names take the same arguments.
+    for arguments in ({"options": re.IGNORECASE}, {"flags": re.IGNORECASE}):
+        patterns, google = make(**arguments), google_make(**arguments)
+        assert [patterns.add("a"), patterns.add(pattern="b")] == [0, 1]
+        assert [google.Add("a"), google.Add(pattern="b")] == [0, 1]
+        patterns.compile()
+        google.Compile()
+        assert patterns.match("AB") == patterns.match(text="AB") == expected
+        assert google.Match("AB") == google.Match(text="AB") == expected

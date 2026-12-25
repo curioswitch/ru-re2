@@ -3,11 +3,15 @@
 
 """Type-check representative uses of the public API with all three checkers."""
 
+# Report deprecated names, and ignore comments that suppress nothing.
+# mypy: enable-error-code="deprecated", warn-unused-ignores
+# pyright: reportDeprecated=true, reportUnnecessaryTypeIgnoreComment=true
+
 from __future__ import annotations
 
 import copy
 import re
-from typing import assert_type
+from typing import Any, assert_type
 
 import ru_re2
 
@@ -15,7 +19,7 @@ import ru_re2
 def test_text_and_bytes() -> None:
     regexp = ru_re2.compile(r"(?P<number>\d+)")
     assert_type(regexp.groupindex["number"], int)
-    assert_type(ru_re2.compile(regexp), ru_re2._Regexp)
+    assert_type(ru_re2.compile(regexp), ru_re2.Regexp)
     text = regexp.search("x42")
     binary = ru_re2.search(regexp, b"x42")
     assert text is not None
@@ -39,13 +43,13 @@ def test_text_and_bytes() -> None:
 
 
 def test_set() -> None:
-    assert_type(ru_re2.Set.FullMatchSet(), ru_re2.Set)
-    assert_type(ru_re2.Set.MatchSet(re.IGNORECASE), ru_re2.Set)
-    patterns = ru_re2.Set.SearchSet(ru_re2.Options(literal=True))
+    assert_type(ru_re2.Set.fullmatchset(), ru_re2.Set)
+    assert_type(ru_re2.Set.matchset(re.IGNORECASE), ru_re2.Set)
+    patterns = ru_re2.Set.searchset(ru_re2.Options(literal=True))
     assert_type(patterns, ru_re2.Set)
-    assert_type(patterns.Add("a."), int)
-    patterns.Compile()
-    assert_type(patterns.Match("a."), list[int] | None)
+    assert_type(patterns.add("a."), int)
+    patterns.compile()
+    assert_type(patterns.match("a."), list[int] | None)
 
 
 def test_options() -> None:
@@ -57,3 +61,25 @@ def test_options() -> None:
     assert_type(regexp.options.case_sensitive, bool)
     assert_type(regexp.pattern, str | bytes)
     assert_type(ru_re2.escape(b"a"), bytes)
+
+
+def test_deprecated_names() -> None:
+    # The checkers must report each of these, but nothing warns at runtime.
+    ru_re2.Set.MatchSet()  # type: ignore[deprecated]  # ty: ignore[deprecated]
+    ru_re2.Set.FullMatchSet()  # type: ignore[deprecated]  # ty: ignore[deprecated]
+    patterns = ru_re2.Set.SearchSet()  # type: ignore[deprecated]  # ty: ignore[deprecated]
+    assert_type(patterns, ru_re2.Set)
+    assert_type(patterns.Add("a"), int)  # type: ignore[deprecated]  # ty: ignore[deprecated]
+    patterns.Compile()  # type: ignore[deprecated]  # ty: ignore[deprecated]
+    assert_type(patterns.Match("a"), list[int] | None)  # type: ignore[deprecated]  # ty: ignore[deprecated]
+    try:
+        ru_re2.compile("(")
+    except ru_re2.error as error:  # type: ignore[deprecated]  # ty: ignore[deprecated]
+        assert_type(error.args, tuple[Any, ...])
+
+
+def test_google_type_names() -> None:
+    regexp: ru_re2._Regexp = ru_re2.compile("a")
+    assert_type(regexp, ru_re2.Regexp)
+    match: ru_re2._Match[str] | None = regexp.search("a")
+    assert_type(match, ru_re2.Match[str] | None)

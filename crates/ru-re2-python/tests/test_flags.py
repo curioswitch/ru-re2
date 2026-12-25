@@ -49,14 +49,14 @@ def test_every_function_takes_flags():
         assert ru_re2.sub("x", "-", "aXb", **options) == "a-b"
         assert ru_re2.subn("x", "-", "aXb", **options) == ("a-b", 1)
         for kind in (
-            ru_re2.Set.SearchSet,
-            ru_re2.Set.MatchSet,
-            ru_re2.Set.FullMatchSet,
+            ru_re2.Set.searchset,
+            ru_re2.Set.matchset,
+            ru_re2.Set.fullmatchset,
         ):
             patterns = kind(**options)
-            patterns.Add("a")
-            patterns.Compile()
-            assert patterns.Match("A") == [0]
+            patterns.add("a")
+            patterns.compile()
+            assert patterns.match("A") == [0]
 
 
 def test_combined():
@@ -65,19 +65,19 @@ def test_combined():
     assert regexp.search("a\nB\nAB\n").span() == (2, 6)
     assert regexp.flags == flags
     assert (regexp.options.case_sensitive, regexp.options.dot_nl) == (False, True)
-    patterns = ru_re2.Set.SearchSet(re.MULTILINE)
-    patterns.Add("^b$")
-    patterns.Compile()
-    assert patterns.Match("a\nb\nc") == [0]
+    patterns = ru_re2.Set.searchset(re.MULTILINE)
+    patterns.add("^b$")
+    patterns.compile()
+    assert patterns.match("a\nb\nc") == [0]
 
 
 def test_unicode():
     assert ru_re2.compile("a", re.UNICODE) is not None
-    with pytest.raises(ru_re2.error, match=r"unsupported flags: re\.UNICODE"):
+    with pytest.raises(ru_re2.PatternError, match=r"unsupported flags: re\.UNICODE"):
         ru_re2.compile(b"a", re.UNICODE)
     # A set has patterns of both types.
-    patterns = ru_re2.Set.SearchSet(re.UNICODE)
-    assert [patterns.Add("a"), patterns.Add(b"a")] == [0, 1]
+    patterns = ru_re2.Set.searchset(re.UNICODE)
+    assert [patterns.add("a"), patterns.add(b"a")] == [0, 1]
 
 
 @pytest.mark.parametrize(
@@ -86,29 +86,29 @@ def test_unicode():
 @pytest.mark.parametrize("pattern", ["a", b"a"])
 def test_rejected(flag, pattern):
     for flags in (flag, flag | re.IGNORECASE):
-        with pytest.raises(ru_re2.error, match="unsupported flags"):
+        with pytest.raises(ru_re2.PatternError, match="unsupported flags"):
             ru_re2.compile(pattern, flags)
-    with pytest.raises(ru_re2.error, match="unsupported flags"):
+    with pytest.raises(ru_re2.PatternError, match="unsupported flags"):
         ru_re2.compile(pattern, flags=flag)
-    with pytest.raises(ru_re2.error, match="unsupported flags"):
-        ru_re2.Set.SearchSet(flags=flag)
+    with pytest.raises(ru_re2.PatternError, match="unsupported flags"):
+        ru_re2.Set.searchset(flags=flag)
 
 
 @pytest.mark.parametrize("flags", ["2", 2.5, None])
 def test_flags_are_integers(flags):
-    for function in (lambda **o: ru_re2.compile("a", **o), ru_re2.Set.SearchSet):
+    for function in (lambda **o: ru_re2.compile("a", **o), ru_re2.Set.searchset):
         with pytest.raises(TypeError):
             function(flags=flags)
 
 
 def test_with_options():
-    for function in (lambda **o: ru_re2.compile("a", **o), ru_re2.Set.SearchSet):
+    for function in (lambda **o: ru_re2.compile("a", **o), ru_re2.Set.searchset):
         for options in (ru_re2.Options(), re.DOTALL):
-            with pytest.raises(ru_re2.error, match="options and flags"):
+            with pytest.raises(ru_re2.PatternError, match="options and flags"):
                 function(options=options, flags=re.IGNORECASE)
     regexp = ru_re2.compile("a")
     for options in (ru_re2.Options(), re.IGNORECASE, re.UNICODE):
-        with pytest.raises(ru_re2.error, match="already compiled"):
+        with pytest.raises(ru_re2.PatternError, match="already compiled"):
             ru_re2.compile(regexp, options)
     assert ru_re2.compile(regexp, 0) is regexp
 

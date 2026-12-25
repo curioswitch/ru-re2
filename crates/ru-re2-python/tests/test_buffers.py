@@ -160,11 +160,11 @@ def test_sliced_bytes_view():
     assert match.span() == (0, 3)
     assert bytes(match.group()) == b"aba"
     assert [m.span() for m in ru_re2.compile(b"a").finditer(text, 1)] == [(2, 3)]
-    patterns = ru_re2.Set.SearchSet()
-    patterns.Add(b"^aba$")
-    patterns.Add(b"x")
-    patterns.Compile()
-    assert patterns.Match(text) == [0]
+    patterns = ru_re2.Set.searchset()
+    patterns.add(b"^aba$")
+    patterns.add(b"x")
+    patterns.compile()
+    assert patterns.match(text) == [0]
 
 
 def test_iterator_pins_bytearray_until_exhaustion():

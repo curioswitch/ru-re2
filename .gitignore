@@ -1,6 +1,7 @@
 .envrc
 /target
 /dist
+/site
 /crates/re2-oracle/third_party/
 
 __pycache__/

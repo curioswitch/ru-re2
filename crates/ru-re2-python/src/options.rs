@@ -7,7 +7,7 @@ use pyo3::prelude::*;
 use pyo3::types::{IntoPyDict, PyDict, PyInt, PyTuple, PyType};
 use ru_re2::__re2;
 
-use crate::Error;
+use crate::PatternError;
 use crate::hints::{OptionNames, REOptions};
 
 const IGNORECASE: u32 = 2;
@@ -16,6 +16,32 @@ const DOTALL: u32 = 16;
 pub const UNICODE: u32 = 32;
 
 /// Configure a pattern or set using the same defaults as google-re2.
+///
+/// `max_mem` defaults to 8 MiB and `encoding` to `UTF8`. `log_errors` and
+/// `case_sensitive` default to `True` and all other options to `False`.
+///
+/// Args:
+///     max_mem: The approximate memory limit in bytes for each compiled program
+///         and its search caches.
+///     encoding: The encoding of patterns and text. `str` patterns passed to
+///         `compile` require `UTF8`.
+///     posix_syntax: Accept only POSIX egrep syntax. `^` and `$` then match at
+///         line boundaries unless `one_line` is set.
+///     longest_match: Find the leftmost-longest match instead of the
+///         leftmost-first one.
+///     log_errors: Accepted for compatibility with google-re2. It has no effect.
+///     literal: Treat the entire pattern as literal text.
+///     never_nl: Prevent matches from including a newline, even when the pattern
+///         contains one.
+///     dot_nl: Allow `.` to match a newline. `never_nl` takes precedence.
+///     never_capture: Make all groups non-capturing, including named groups.
+///     case_sensitive: Match case-sensitively.
+///     perl_classes: Allow Perl character classes, such as digits and word
+///         characters, with `posix_syntax`. The default syntax always allows them.
+///     word_boundary: Allow word boundary assertions with `posix_syntax`. The
+///         default syntax always allows them.
+///     one_line: Make `^` and `$` match only at the start and end of the text with
+///         `posix_syntax`. It has no effect in the default syntax.
 #[pyclass(module = "ru_re2._ru_re2", get_all, set_all, from_py_object)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 #[expect(clippy::struct_excessive_bools, reason = "RE2's options")]
@@ -217,7 +243,7 @@ pub fn merge(
         None => (None, 0),
     };
     if flags != 0 && (options.is_some() || positional != 0) {
-        return Err(Error::new_err(
+        return Err(PatternError::new_err(
             "options and flags may not both be specified",
         ));
     }
@@ -229,7 +255,7 @@ pub fn merge(
             .import("re")?
             .call_method1("RegexFlag", (rejected,))?
             .repr()?;
-        return Err(Error::new_err(format!("unsupported flags: {repr}")));
+        return Err(PatternError::new_err(format!("unsupported flags: {repr}")));
     }
     let flags = u32::try_from(flags)?;
     let options = options.unwrap_or(Options {

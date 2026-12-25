@@ -28,10 +28,10 @@ THREAD_TIMEOUT = 30
 TEXT = "aé€😀 bāc 😀😀é z€ x " * 1000
 WORD = ru_re2.compile(r"\S+|\s+")
 SWAP = ru_re2.compile(r"(\w+) (\w+)")
-SET = ru_re2.Set.SearchSet()
+SET = ru_re2.Set.searchset()
 for pattern in ("é€😀", "😀{3}", "x$"):
-    SET.Add(pattern)
-SET.Compile()
+    SET.add(pattern)
+SET.compile()
 
 
 def together(work):
@@ -67,7 +67,7 @@ def answers(text, start):
         pos = match.end()
     swapped = SWAP.sub(r"\2 \1", text[:200])
     words = ru_re2.findall(r"\S+|\s+", text)[-3:]
-    return spans, swapped, SET.Match(text), SET.Match(text[:9]), words
+    return spans, swapped, SET.match(text), SET.match(text[:9]), words
 
 
 @pytest.mark.skipif(
@@ -155,20 +155,20 @@ def test_threads_share_an_iterator():
 
 @pytest.mark.parametrize("fail", [False, True])
 def test_only_one_thread_can_consume_the_builder(fail):
-    patterns = ru_re2.Set.SearchSet(ru_re2.Options(max_mem=1000))
-    patterns.Add(r"\pL{20}" if fail else "x")
+    patterns = ru_re2.Set.searchset(ru_re2.Options(max_mem=1000))
+    patterns.add(r"\pL{20}" if fail else "x")
 
     def compile_once(_):
         try:
-            patterns.Compile()
-        except ru_re2.error:
+            patterns.compile()
+        except ru_re2.PatternError:
             return False
         return True
 
     assert sum(together(compile_once)) == (0 if fail else 1)
-    with pytest.raises(ru_re2.error):
-        patterns.Add("y")
-    assert patterns.Match("x") == (None if fail else [0])
+    with pytest.raises(ru_re2.PatternError):
+        patterns.add("y")
+    assert patterns.match("x") == (None if fail else [0])
 
 
 def mutable(text):
@@ -183,10 +183,10 @@ def test_other_threads_run_during_a_long_search(use_set, make):
     text = make("abcdefgh " * (8 << 20) + "xyz1")
     ru_re2.purge()
     if use_set:
-        patterns = ru_re2.Set.SearchSet()
-        patterns.Add(r"[a-z]+\d")
-        patterns.Compile()
-        search = patterns.Match
+        patterns = ru_re2.Set.searchset()
+        patterns.add(r"[a-z]+\d")
+        patterns.compile()
+        search = patterns.match
     else:
         regexp = ru_re2.compile(r"[a-z]+\d")
         # A short hit in a different text must not disable GIL release here.
@@ -279,41 +279,41 @@ def test_an_iterator_advanced_by_two_threads():
 
 
 def test_a_set_compiled_again_during_its_match():
-    patterns = ru_re2.Set.SearchSet()
-    patterns.Add(r"[a-z]+\d")
-    patterns.Compile()
+    patterns = ru_re2.Set.searchset()
+    patterns.add(r"[a-z]+\d")
+    patterns.compile()
     text = "abcdefgh " * (8 << 20) + "xyz1"
     matched = []
     errors = concurrently(
-        [lambda: matched.append(patterns.Match(text)), patterns.Compile],
+        [lambda: matched.append(patterns.match(text)), patterns.compile],
         # Keep matching until the other thread has called Compile.
         lambda errors: matched and errors,
     )
-    assert errors == {(ru_re2.error, "failed to compile Set")}
+    assert errors == {(ru_re2.PatternError, "failed to compile Set")}
     assert all(found == [0] for found in matched)
 
 
 def test_a_set_built_during_its_match():
     # Match on a long text releases the GIL, even before Compile. In a
     # free-threaded Python any call can overlap another.
-    patterns, text = ru_re2.Set.SearchSet(), "abcdefgh " * 8192 + "xyz1"
+    patterns, text = ru_re2.Set.searchset(), "abcdefgh " * 8192 + "xyz1"
     added = []
 
     def build():
         if len(added) < 100:
-            added.append(patterns.Add(rf"[a-z]+{len(added)}\b"))
+            added.append(patterns.add(rf"[a-z]+{len(added)}\b"))
         else:
-            patterns.Compile()
+            patterns.compile()
             added.append(None)
 
     interval = sys.getswitchinterval()
     sys.setswitchinterval(1e-6)  # many overlaps
     try:
         errors = concurrently(
-            [lambda: patterns.Match(text), build], lambda _: None in added
+            [lambda: patterns.match(text), build], lambda _: None in added
         )
     finally:
         sys.setswitchinterval(interval)
     assert errors == set()
     assert added == [*range(100), None]
-    assert patterns.Match(text) == [1]
+    assert patterns.match(text) == [1]
