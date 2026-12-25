@@ -32,7 +32,7 @@ strip = true
 
 [package]
 name = "ru-re2"
-version = "0.0.1"
+version = "0.1.0"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
@@ -55,8 +55,13 @@ std = ["regex/std", "regex-automata/std", "regex-syntax/std"]
 once_cell = { workspace = true, features = ["alloc"], optional = true }
 regex = { workspace = true, features = ["perf", "unicode"] }
 # The same versions `regex` uses, so that the range searches and the program
-# size parse patterns as `regex` does.
-regex-automata = { version = "0.4.19", default-features = false, features = ["alloc", "meta", "syntax"] }
+# size parse patterns as `regex` does. The features are the ones that `regex`
+# enables with `perf` and `unicode`. They are listed so that a `regex` release
+# that moves to another version of `regex-automata` does not turn them off here.
+regex-automata = { version = "0.4.19", default-features = false, features = [
+    "alloc", "dfa-onepass", "hybrid", "meta", "nfa-backtrack", "perf", "syntax",
+    "unicode",
+] }
 regex-syntax = { version = "0.8.12", default-features = false, features = ["unicode"] }
 
 [dev-dependencies]

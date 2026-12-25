@@ -9,6 +9,8 @@
 # - differences.cc tests the deleted methods, the POSIX options and the C++ wrapper.
 # - wrapper.cc tests the parts of the wrapper that RE2's tests do not cover.
 # - set_error_kinds.cc tests the wrapper's RE2::Set on a stand-in for the C ABI.
+# - link.cc links another Rust static library with its own std. As with Bazel,
+#   it is skipped on Windows.
 # With RU_RE2_INSTALL_RE2_COMPAT, it also installs both packages into the
 # build directory, then builds and runs consumer/ against them.
 
@@ -41,6 +43,17 @@ add_executable(set_error_kinds set_error_kinds.cc ${binding}/cpp/set.cc)
 target_include_directories(set_error_kinds PRIVATE ${binding}/include ${binding}/cpp)
 target_link_libraries(set_error_kinds GTest::gtest_main)
 gtest_discover_tests(set_error_kinds)
+
+if(NOT WIN32)
+  set(other ${CMAKE_CURRENT_BINARY_DIR}/libother.a)
+  add_custom_command(OUTPUT ${other}
+    COMMAND ${Rust_COMPILER_CACHED} --crate-type staticlib --target ${Rust_CARGO_TARGET_CACHED}
+      -o ${other} ${binding}/tests/link/other.rs
+    DEPENDS ${binding}/tests/link/other.rs)
+  add_executable(link_test link.cc ${other})
+  target_link_libraries(link_test ru_re2::ru_re2 ${other})
+  add_test(NAME link COMMAND link_test)
+endif()
 
 if(RU_RE2_INSTALL_RE2_COMPAT)
   set(prefix ${CMAKE_CURRENT_BINARY_DIR}/cpp-prefix)
