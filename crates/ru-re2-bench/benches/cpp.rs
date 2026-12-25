@@ -3,6 +3,7 @@
 
 //! Compare the C++ binding with RE2.
 
+use std::fmt::Write as _;
 use std::hint::black_box;
 use std::sync::{Barrier, LazyLock};
 use std::thread;
@@ -308,45 +309,86 @@ fn bench_threads<R>(
     });
 }
 
-const SET: &[&str] = &[
-    "",
-    ".",
-    "^.$",
-    "a",
-    "a*",
-    "a+",
-    "a?",
-    "a|b",
-    "a*|b*",
-    "(a*|b)(c*|d)",
-    "[a-z]",
-    r"[a-abc-c\-\]\[]",
-    "[a-z]+",
-    "[abc]",
-    "[^1234]",
-    r"[^\n]",
-    r"\!\\",
+/// Request logs of about `len` bytes, where only the last line is an error.
+fn logs(len: usize) -> String {
+    let mut random = Random(!0);
+    let mut logs = String::new();
+    while logs.len() < len {
+        let (second, millis) = (random.below(60), random.next() % 1000);
+        let (id, took) = (random.next() % 1_000_000, random.below(250));
+        writeln!(
+            logs,
+            "2026-12-24T10:20:{second:02}.{millis:03}Z INFO request id={id} \
+             path=/api/v1/items status=200 took {took}ms"
+        )
+        .expect("a String accepts any text");
+    }
+    logs + "2026-12-24T10:21:00.000Z ERROR request id=1 path=/api/v1/items status=503 \
+            took 5000ms: timeout\n"
+}
+
+/// Routes that start and end with an anchor, so that at most one matches.
+const ROUTES: &[&str] = &[
+    "^/healthz$",
+    "^/login$",
+    "^/static/.+$",
+    "^/api/v1/items$",
+    "^/api/v1/items/([0-9]+)$",
+    "^/api/v1/users$",
+    "^/api/v1/users/([0-9]+)$",
+    "^/api/v1/users/([0-9]+)/items$",
 ];
 
+/// Words to look for in logs, most of which have none.
+const WORDS: &[&str] = &[
+    "ERROR", "FATAL", "aborted", "denied", "panic", "refused", "segfault", "timeout",
+];
+
+/// Parts of a log line. The last one is never there, so that a search can't
+/// stop before the end of the text.
+const FIELDS: &[&str] = &[
+    r"\.[0-9]{3}Z",
+    "WARN|ERROR",
+    "id=[0-9]+",
+    r"path=/api/v[0-9]+/\S+",
+    "status=5[0-9][0-9]",
+    "[0-9]+ms",
+    "took [0-9]{4,}ms",
+    "user=[a-z]+",
+];
+
+/// Patterns that match at most positions, the slowest kind of set. The last
+/// one never matches.
+const DENSE: &[&str] = &[r"\w+", r"\S+", "[a-z]+", "[0-9]", ".", "user="];
+
 fn set(c: &mut Criterion) {
-    let long = b"abcdef123</html><!-- test -->13988889181demo@gmail.com";
-    for (name, text) in [("Set/findAll", &long[..]), ("Set/match", b"abcd123")] {
-        // Every pattern but `^.$` and `\!\\`.
-        let expected = SET.len() - 2;
+    let route = "/api/v1/users/1234567";
+    let logs = logs(32 << 10);
+    let line = logs.lines().next().expect("a line");
+    // The set, the text and how many of the patterns match it.
+    let cases: &[(&str, &[&str], &str, usize)] = &[
+        ("Set/Routes", ROUTES, route, 1),
+        ("Set/Words/Line", WORDS, line, 0),
+        ("Set/Words/32K", WORDS, &logs, 2),
+        ("Set/Fields/Line", FIELDS, line, 4),
+        ("Set/Fields/32K", FIELDS, &logs, 7),
+        ("Set/Dense/Line", DENSE, line, 5),
+        ("Set/Dense/32K", DENSE, &logs, 5),
+    ];
+    for &(name, patterns, text, expected) in cases {
         compare(
             c,
             name,
-            None,
+            Some(text.len()),
             &expected,
-            |library| library.compile_set(SET),
-            |set| set.matches(text),
+            |library| library.compile_set(patterns),
+            |set| set.matches(text.as_bytes()),
         );
     }
-    // An empty match before each byte and at the end, from the first pattern.
-    let alternation = format!("({})", SET.join(")|("));
-    let groups = SET.len() + 2;
-    regex(c, "Set/findSubmatch", &alternation, &8, |re| {
-        re.find_all(b"abcd123", groups + 1)
+    // The routes as one expression, which also finds the ID in the path.
+    let alternation = ROUTES.join("|");
+    regex(c, "Set/RoutesSubmatch", &alternation, &Some(7), |re| {
+        re.find(route.as_bytes(), 3)
     });
 }
 
