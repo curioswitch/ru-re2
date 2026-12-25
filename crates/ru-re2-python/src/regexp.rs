@@ -7,7 +7,7 @@ use pyo3::exceptions::PyIndexError;
 use pyo3::gc::PyVisit;
 use pyo3::intern;
 use pyo3::prelude::*;
-use pyo3::types::{PyBytes, PyDict, PyGenericAlias, PyInt, PyList, PyString, PyTuple, PyType};
+use pyo3::types::{PyBytes, PyDict, PyInt, PyList, PyString, PyTuple};
 use ru_re2::__re2::{self, Anchor, Engine, SlotBuf};
 
 use crate::hints::{
@@ -497,7 +497,7 @@ impl Regexp {
 pub type Span = Option<(usize, usize)>;
 
 /// A match and its capture offsets in the original input.
-#[pyclass(module = "ru_re2._ru_re2", frozen)]
+#[pyclass(module = "ru_re2._ru_re2", frozen, generic)]
 pub struct Match {
     /// The compiled pattern that produced the match.
     #[pyo3(get, name = "re")]
@@ -529,15 +529,6 @@ impl Match {
     fn __traverse__(&self, visit: PyVisit<'_>) -> Result<(), pyo3::PyTraverseError> {
         visit.call(&self.regexp)?;
         visit.call(&self.text)
-    }
-
-    // `Match` is generic in the type of the text, like `re.Match`.
-    #[classmethod]
-    fn __class_getitem__<'py>(
-        cls: &Bound<'py, PyType>,
-        item: &Bound<'py, PyAny>,
-    ) -> PyResult<Bound<'py, PyGenericAlias>> {
-        PyGenericAlias::new(cls.py(), cls, item)
     }
 
     fn __copy__(slf: Py<Self>) -> SelfResult<Py<Self>> {

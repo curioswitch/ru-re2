@@ -14,7 +14,6 @@ Thread safety:
 """
 
 from collections.abc import Callable, Iterator
-from types import GenericAlias
 from typing import (
     Any,
     AnyStr,
@@ -62,8 +61,6 @@ class Filter:
 @final
 class Match(Generic[AnyStr]):
     """A match and its capture offsets in the original input."""
-    @classmethod
-    def __class_getitem__(cls, /, item: Any) -> GenericAlias: ...
     def __copy__(self, /) -> Self: ...
     def __deepcopy__(self, /, _memo: Any) -> Self: ...
     def __getitem__(self, group: int | str | bytes, /) -> AnyStr | None: ...

@@ -37,7 +37,7 @@ fn main() -> std::io::Result<()> {
     let mut stub = fs::read_to_string(path)?
         .replace(
             "from typing import ",
-            "from types import GenericAlias\nfrom typing_extensions import deprecated\nfrom typing import Generic, TypeAlias, overload, ",
+            "from typing_extensions import deprecated\nfrom typing import Generic, TypeAlias, overload, ",
         )
         .replace("Encoding: Final[type]", "Encoding: TypeAlias = _Encoding")
         .replace("class Match:", "class Match(Generic[AnyStr]):")
