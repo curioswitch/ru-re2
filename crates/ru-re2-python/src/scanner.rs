@@ -3,9 +3,6 @@
 
 //! The match iterator that `finditer`, `findall`, `split` and `sub` share.
 
-use std::cmp::Reverse;
-use std::mem;
-
 use pyo3::exceptions::PyValueError;
 use pyo3::gc::PyVisit;
 use pyo3::prelude::*;
@@ -13,8 +10,9 @@ use ru_re2::__re2::{Anchor, SlotBuf};
 
 use crate::compile_error;
 use crate::hints::MatchResult;
-use crate::offsets::{Position, byte_offset};
-use crate::regexp::{Match, Regexp, Span};
+use crate::offsets::Position;
+use crate::regexp::{Match, Regexp};
+use crate::search::{Bounds, last_index};
 use crate::text::{DETACH, Haystack, SearchText};
 
 /// Searches from left to right, resuming at the end of each match.
@@ -27,12 +25,11 @@ pub struct Scanner {
     /// Avoid releasing the GIL for every short hit in one iteration.
     /// Independent searches always start with a fresh decision.
     detach: bool,
-    /// The byte offsets of the current match, as the matcher reports them.
-    slots: SlotBuf,
     /// The groups of the current match. Bulk searches borrow these offsets. A
-    /// Python Match takes ownership because it can outlive the scanner or be
+    /// Python Match copies them because it can outlive the scanner or be
     /// retained by a callback.
-    pub spans: Vec<Span>,
+    pub slots: SlotBuf,
+    lastindex: Option<usize>,
     /// The `pos` and `endpos` arguments clamped to the text.
     pos: usize,
     pub endpos: usize,
@@ -55,34 +52,24 @@ impl Scanner {
         let py = text.py();
         let text = SearchText::new(text)?;
         let len = text.len(py)?;
-        let clamp = |at: isize| at.max(0).cast_unsigned().min(len);
-        let pos = clamp(pos.unwrap_or(0));
-        let endpos = endpos.map_or(len, clamp);
-        let (mut next, mut end, mut position) = (pos, endpos, None);
-        if pos <= endpos
-            && let SearchText::Str(text) = &text
-        {
-            let utf8 = text.to_str(py)?;
-            if utf8.len() != len {
-                next = byte_offset(utf8, pos);
-                end = if endpos == len {
-                    utf8.len()
-                } else {
-                    next + byte_offset(&utf8[next..], endpos - pos)
-                };
-                position = Some(Position {
-                    byte: next,
-                    index: pos,
-                });
-            }
-        }
+        let Bounds {
+            pos,
+            endpos,
+            next,
+            end,
+            position,
+            ..
+        } = match &text {
+            SearchText::Str(text) => Bounds::of_str(|| text.to_str(py), len, pos, endpos)?,
+            _ => Bounds::of_bytes(len, pos, endpos),
+        };
         Ok(Self {
             regexp: regexp.clone().unbind(),
             text,
             anchor,
             detach: true,
             slots: SlotBuf::default(),
-            spans: Vec::new(),
+            lastindex: None,
             pos,
             endpos,
             next,
@@ -124,55 +111,39 @@ impl Scanner {
             self.next = self.end + 1;
             return Ok(None);
         }
-        let (start, end) = byte_span(&self.slots, 0).expect("group 0 on a successful search");
+        let (start, end) = self.slots.group(0).expect("group 0 on a successful search");
         self.detach = end - self.next >= DETACH;
         self.next = end + usize::from(start == end);
-        self.convert(py)?;
-        Ok(self.spans[0])
-    }
-
-    /// Fills `spans` from `slots`.
-    fn convert(&mut self, py: Python<'_>) -> PyResult<()> {
-        let spans = (0..self.slots.len() / 2).map(|index| byte_span(&self.slots, index));
-        self.spans.clear();
+        self.lastindex = last_index(&self.slots);
         if let (Some(position), SearchText::Str(text)) = (&mut self.position, &self.text) {
             let utf8 = text.to_str(py)?;
-            self.spans.extend(spans.map(|span| {
-                let (start, end) = span?;
-                Some((position.seek(utf8, start), position.seek(utf8, end)))
-            }));
-        } else {
-            self.spans.extend(spans);
+            self.slots.convert(|byte| position.seek(utf8, byte));
         }
-        Ok(())
+        Ok(self.slots.group(0))
     }
 
     /// Returns the next match.
-    pub(crate) fn next_match(&mut self, py: Python<'_>) -> PyResult<Option<MatchResult>> {
+    pub(crate) fn next_match<'py>(
+        &mut self,
+        py: Python<'py>,
+    ) -> PyResult<Option<MatchResult<'py>>> {
         let found = self.next_span(py, self.regexp.get().groups)?;
-        Ok(found.map(|_| MatchResult(self.match_object(py))))
+        found
+            .map(|_| Bound::new(py, self.match_object(py)).map(MatchResult))
+            .transpose()
     }
 
-    /// Moves the current match out of the scanner.
-    pub fn match_object(&mut self, py: Python<'_>) -> Match {
-        // Compare byte offsets, which can differ inside a character.
-        let ends = (1..self.slots.len() / 2)
-            .filter_map(|index| Some((byte_span(&self.slots, index)?.1, index)));
-        let last = ends.max_by_key(|&(end, index)| (end, Reverse(index)));
+    /// Copies the current match out of the scanner.
+    pub fn match_object(&self, py: Python<'_>) -> Match {
         Match {
             regexp: self.regexp.clone_ref(py),
             text: self.text.original().clone_ref(py),
             pos: self.pos,
             endpos: self.endpos,
-            spans: mem::take(&mut self.spans),
-            lastindex: last.map(|(_, index)| index),
+            slots: self.slots.clone(),
+            lastindex: self.lastindex,
         }
     }
-}
-
-/// The byte offsets of a group, or None if it did not take part in the match.
-fn byte_span(slots: &SlotBuf, index: usize) -> Span {
-    Some((slots.get(2 * index)?, slots.get(2 * index + 1)?))
 }
 
 /// An exhausted iterator releases the input, including any exported buffer.
@@ -193,7 +164,7 @@ impl FindIter {
         slf
     }
 
-    fn __next__(slf: &Bound<'_, Self>) -> PyResult<Option<MatchResult>> {
+    fn __next__<'py>(slf: &Bound<'py, Self>) -> PyResult<Option<MatchResult<'py>>> {
         let mut iter = slf
             // Reject overlapping calls to `next`, notably because we release the GIL.
             .try_borrow_mut()

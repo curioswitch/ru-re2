@@ -10,10 +10,12 @@ after importing ru_re2.
 
 from __future__ import annotations
 
+import gc
 import sys
 import sysconfig
 import threading
 import time
+import tracemalloc
 
 import pytest
 
@@ -74,6 +76,46 @@ def answers(text, start):
 )
 def test_the_gil_stays_disabled():
     assert not sys._is_gil_enabled()
+
+
+@pytest.mark.skipif(
+    not sysconfig.get_config_var("Py_GIL_DISABLED"),
+    reason="only free-threaded wheels are sure to use Python's allocator",
+)
+def test_tracemalloc_includes_compiled_patterns():
+    tracemalloc.start()
+    try:
+        before, _ = tracemalloc.get_traced_memory()
+        pattern = ru_re2.compile(r"[a-z]{1000}")
+        assert pattern.search("a" * 1000)
+        compiled, _ = tracemalloc.get_traced_memory()
+        del pattern
+        ru_re2.purge()
+        purged, _ = tracemalloc.get_traced_memory()
+    finally:
+        tracemalloc.stop()
+    size = compiled - before
+    assert size > 50_000
+    assert purged - before < size / 10
+
+
+def test_threads_search_while_tracemalloc_is_tracing():
+    # A new pattern allocates its search state while the thread is detached.
+    # Collecting garbage stops the other threads in a free-threaded Python.
+    def search(index):
+        found = []
+        for round_ in range(5):
+            pattern = ru_re2.compile(rf"(\S+) (z€) (x)(?:{index}|{round_}|\s*$)")
+            found.append(pattern.search(TEXT).span())
+            gc.collect()
+        return found
+
+    expected = (len(TEXT) - 9, len(TEXT))
+    tracemalloc.start()
+    try:
+        assert together(search) == [[expected] * 5] * THREADS
+    finally:
+        tracemalloc.stop()
 
 
 def test_threads_share_pattern_cache():

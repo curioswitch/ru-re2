@@ -5,12 +5,15 @@
 
 #![expect(clippy::doc_markdown, reason = "Python docstrings")]
 
+#[cfg(Py_GIL_DISABLED)]
+mod alloc;
 mod cache;
 mod hints;
 mod offsets;
 mod options;
 mod regexp;
 mod scanner;
+mod search;
 mod set;
 mod template;
 mod text;
@@ -128,7 +131,7 @@ pub mod _ru_re2 {
         text: AnyStr<'_, 'py>,
         options: Option<REOptions<'_, 'py>>,
         flags: i64,
-    ) -> PyResult<Option<MatchResult>> {
+    ) -> PyResult<Option<MatchResult<'py>>> {
         Regexp::search(&compile(pattern, options, flags)?, text, None, None)
     }
 
@@ -157,7 +160,7 @@ pub mod _ru_re2 {
         text: AnyStr<'_, 'py>,
         options: Option<REOptions<'_, 'py>>,
         flags: i64,
-    ) -> PyResult<Option<MatchResult>> {
+    ) -> PyResult<Option<MatchResult<'py>>> {
         Regexp::r#match(&compile(pattern, options, flags)?, text, None, None)
     }
 
@@ -186,7 +189,7 @@ pub mod _ru_re2 {
         text: AnyStr<'_, 'py>,
         options: Option<REOptions<'_, 'py>>,
         flags: i64,
-    ) -> PyResult<Option<MatchResult>> {
+    ) -> PyResult<Option<MatchResult<'py>>> {
         Regexp::fullmatch(&compile(pattern, options, flags)?, text, None, None)
     }
 

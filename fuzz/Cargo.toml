@@ -46,7 +46,7 @@ required-features = ["libfuzzer"]
 [build-dependencies]
 # Compiles the C++ wrapper when the `libfuzzer` feature is on.
 cc.workspace = true
-pyo3-build-config = { version = "0.30.1", features = ["resolve-config"], optional = true }
+pyo3-build-config = { workspace = true, optional = true }
 
 [features]
 # Native targets. Without either fuzz feature the library has only the input

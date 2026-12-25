@@ -8,9 +8,10 @@
 
 use pyo3::prelude::*;
 use pyo3::types::{PyBytes, PyInt, PyList, PyString};
+use ru_re2::__re2::SlotBuf;
 use ru_re2::bytes::regex;
 
-use crate::regexp::{Regexp, Span};
+use crate::regexp::Regexp;
 use crate::text::{as_bytes, slice};
 
 pub enum Piece {
@@ -75,11 +76,11 @@ pub fn parse(template: &Bound<'_, PyAny>, regexp: &Regexp) -> PyResult<Vec<Piece
 }
 
 /// Appends the expansion of `template` to `output`, for a match of `text`
-/// whose group offsets are `spans`.
+/// whose group offsets are `slots`.
 pub fn expand(
     template: &[Piece],
     text: &Bound<'_, PyAny>,
-    spans: &[Span],
+    slots: &SlotBuf,
     output: &Bound<'_, PyList>,
 ) -> PyResult<()> {
     for piece in template {
@@ -88,7 +89,7 @@ pub fn expand(
             Piece::Group(index) => {
                 // Skip empty groups. The text may not be the same type as the
                 // template, and slicing it would then fail.
-                if let Some((start, end)) = spans[*index]
+                if let Some((start, end)) = slots.group(*index)
                     && start != end
                 {
                     output.append(slice(text, start..end)?)?;

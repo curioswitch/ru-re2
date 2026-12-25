@@ -67,6 +67,15 @@ def test_bulk_searches_reuse_slots_without_overwriting_matches():
     assert [m.groups() for m in list(regexp.finditer("aba"))] == expected
 
 
+@pytest.mark.parametrize("method", ["search", "match", "fullmatch"])
+def test_empty_range_does_not_encode_the_text(method):
+    search = getattr(ru_re2.compile(""), method)
+    # UTF-8 cannot encode a lone surrogate.
+    assert search("a\ud800", 2, 1) is None
+    with pytest.raises(UnicodeEncodeError):
+        search("a\ud800")
+
+
 @pytest.mark.skipif(not hasattr(signal, "setitimer"), reason="needs SIGALRM")
 def test_long_loops_can_be_interrupted():
     class SearchInterruptedError(Exception):

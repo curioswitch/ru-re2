@@ -57,7 +57,6 @@ exclude = ["**/__pycache__/**"]
 features = ["pyo3/extension-module"]
 module-name = "ru_re2._ru_re2"
 python-source = "."
-strip = true
 
 [tool.mypy]
 ignore_missing_imports = true

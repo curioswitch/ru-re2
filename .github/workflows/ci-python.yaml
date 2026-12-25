@@ -69,6 +69,9 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: uv sync --locked
       - run: uv run poe test
+      # The lint job's Python has a GIL, so it doesn't compile src/alloc.rs.
+      - if: endsWith(matrix.python-version, 't')
+        run: uv run poe lint-clippy
 
   lint:
     runs-on: ubuntu-26.04

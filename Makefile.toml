@@ -316,9 +316,9 @@ extend = "fuzz"
 description = "Write the seeds, then build every fuzz target (needs cargo-fuzz, clang, Go 1.27 and uv)"
 script = '''
 set -euo pipefail
-triple="$(rustc +nightly -vV | sed -n 's/^host: //p')"
-cargo +nightly fuzz build --target "${triple}" --features libfuzzer
-bash fuzz/run.sh build python
+for target in ${FUZZ_TARGETS}; do
+  bash fuzz/run.sh build "${target}"
+done
 '''
 
 [tasks.fuzz-cmin]

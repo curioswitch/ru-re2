@@ -115,6 +115,9 @@ lists known differences to check when porting existing code from google-re2.
 
 Importing the module on a free-threaded build leaves the GIL disabled.
 
+The `cp314t` and `abi3t-py315` wheels allocate with `PyMem_RawMalloc`, so
+`tracemalloc` includes the memory that compiled patterns and searches use.
+
 ## Performance
 
 Benchmarks are run against every change to the library on `main` in the
