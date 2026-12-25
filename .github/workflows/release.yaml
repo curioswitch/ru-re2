@@ -26,7 +26,7 @@ jobs:
   release:
     if: github.event_name == 'push'
     runs-on: ubuntu-26.04
-    environment: cratesio-release
+    environment: prod
     permissions:
       contents: read
       id-token: write
