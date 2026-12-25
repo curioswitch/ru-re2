@@ -200,28 +200,73 @@ def test_compile(benchmark, impl, case):
     assert benchmark(purge_and_compile).pattern == pattern
 
 
-SET_PATTERNS = [
-    "",
-    ".",
-    "^.$",
-    "a",
-    "a*",
-    "a+",
-    "a?",
-    "a|b",
-    "a*|b*",
-    "(a*|b)(c*|d)",
-    "[a-z]",
-    r"[a-abc-c\-\]\[]",
-    "[a-z]+",
-    "[abc]",
-    "[^1234]",
-    r"[^\n]",
-    r"\!\\",
+@cache
+def logs():
+    """About 32 KB of request logs, where only the last line is an error."""
+    rng = random.Random(1)
+    lines = [
+        f"2026-12-24T10:20:{rng.randrange(60):02}.{rng.randrange(1000):03}Z INFO"
+        f" request id={rng.randrange(1_000_000)} path=/api/v1/items status=200"
+        f" took {rng.randrange(250)}ms\n"
+        for _ in range(350)
+    ]
+    lines.append(
+        "2026-12-24T10:21:00.000Z ERROR request id=1 path=/api/v1/items status=503"
+        " took 5000ms: timeout\n"
+    )
+    return "".join(lines)
+
+
+def line():
+    return logs().partition("\n")[0]
+
+
+# Routes that start and end with an anchor, so that at most one matches.
+ROUTES = [
+    "^/healthz$",
+    "^/login$",
+    "^/static/.+$",
+    "^/api/v1/items$",
+    "^/api/v1/items/([0-9]+)$",
+    "^/api/v1/users$",
+    "^/api/v1/users/([0-9]+)$",
+    "^/api/v1/users/([0-9]+)/items$",
 ]
+# Words to look for in logs, most of which have none.
+WORDS = [
+    "ERROR",
+    "FATAL",
+    "aborted",
+    "denied",
+    "panic",
+    "refused",
+    "segfault",
+    "timeout",
+]
+# Parts of a log line. The last one is never there, so that a search can't
+# stop before the end of the text.
+FIELDS = [
+    r"\.[0-9]{3}Z",
+    "WARN|ERROR",
+    "id=[0-9]+",
+    r"path=/api/v[0-9]+/\S+",
+    "status=5[0-9][0-9]",
+    "[0-9]+ms",
+    "took [0-9]{4,}ms",
+    "user=[a-z]+",
+]
+# Patterns that match at most positions, the slowest kind of set. The last one
+# never matches.
+DENSE = [r"\w+", r"\S+", "[a-z]+", "[0-9]", ".", "user="]
+# Patterns, text and the indexes of the patterns that match.
 SET = {
-    "findAll": "abcdef123</html><!-- test -->13988889181demo@gmail.com",
-    "match": "abcd123",
+    "Routes": (ROUTES, lambda: "/api/v1/users/1234567", [6]),
+    "Words/Line": (WORDS, line, []),
+    "Words/32K": (WORDS, logs, [0, 7]),
+    "Fields/Line": (FIELDS, line, [0, 2, 3, 5]),
+    "Fields/32K": (FIELDS, logs, [0, 1, 2, 3, 4, 5, 6]),
+    "Dense/Line": (DENSE, line, [0, 1, 2, 3, 4]),
+    "Dense/32K": (DENSE, logs, [0, 1, 2, 3, 4]),
 }
 
 
@@ -229,13 +274,13 @@ SET = {
 def test_set(benchmark, impl, case):
     if impl is re:
         pytest.skip("`re` has no Set")
+    regexps, make_text, expected = SET[case]
     patterns = impl.Set.SearchSet()
-    for pattern in SET_PATTERNS:
+    for pattern in regexps:
         patterns.Add(pattern)
     patterns.Compile()
-    unmatched = {SET_PATTERNS.index("^.$"), SET_PATTERNS.index(r"\!\\")}
-    expected = set(range(len(SET_PATTERNS))) - unmatched
-    assert set(benchmark(patterns.Match, SET[case])) == expected
+    # google-re2 returns the indexes in any order.
+    assert sorted(benchmark(patterns.Match, make_text()) or []) == expected
 
 
 @pytest.mark.parametrize("case", ["1M"])
