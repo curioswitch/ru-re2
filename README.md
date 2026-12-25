@@ -209,55 +209,60 @@ Benchmarks are run against every change to the library on `main` in the
 runners are highly virtualized and do not have stable performance across runs, but the relative numbers
 within a run should still be somewhat, though not precisely, informative.
 
-The benchmarks compare the C++ library with RE2, using cases from
-[go-re2](https://github.com/wasilibs/go-re2) and RE2 itself. Full results can be viewed in the workflow,
+The benchmarks compare the C++ library with RE2. Full results can be viewed in the workflow,
 a sample of results for one run looks like this
 
 ```text
 name \ time/op                                   re2     ru-re2
-Find                                         94.9 ns    83.8 ns    -11.7%
-FindSubmatch                                  202 ns     152 ns    -25.1%
-FindAllNoMatches                             47.4 ns    50.0 ns     +5.5%
-FindAllAlternation                           1.33 ms    47.2 µs    -96.5%
-FindAllWords                                 2.86 ms    2.97 ms     +4.0%
-FindAllUnicode                               1.04 ms     964 µs     -7.6%
-ReplaceAll                                    434 ns     252 ns    -41.9%
-MatchClass                                    160 ns    51.4 ns    -67.9%
-AnchoredLiteralShortNonMatch                 20.0 ns    38.8 ns    +94.0%
-OnePassLongPrefix                            46.6 ns    77.7 ns    +66.8%
-HTTPPartialMatch                              336 ns     290 ns    -13.5%
-SmallHTTPPartialMatch                        68.0 ns    97.2 ns    +43.0%
-FullMatchEmail                               65.1 ns    63.4 ns     -2.6%
-Compile/Onepass                              3.42 µs    20.6 µs   +503.3%
-Compile/Medium                               7.35 µs    25.8 µs   +250.3%
-Compile/Hard                                 67.8 µs     201 µs   +196.8%
-Compile/Email                                4.30 µs    17.6 µs   +308.6%
-Compile/Unicode                              23.2 ms    13.4 ms    -42.4%
-Compile/Repeat                               22.7 µs    28.4 µs    +25.2%
-Match/Easy0/16                               42.2 ns    28.5 ns    -32.4%
-Match/Easy0/1K                               42.2 ns    38.8 ns     -7.9%
-Match/Easy0/1M                               41.7 ns    37.4 ns    -10.3%
-Match/Hard/16                                42.2 ns    28.6 ns    -32.3%
-Match/Hard/1K                                42.2 ns    38.7 ns     -8.1%
-Match/Hard/1M                                41.6 ns    37.3 ns    -10.3%
-Match/Hard1/16                               61.1 ns    50.6 ns    -17.1%
-Match/Hard1/32                               84.4 ns    41.3 ns    -51.1%
-Match/Hard1/1K                               1.58 µs     112 ns    -92.9%
-Match/Hard1/32K                              49.3 µs    2.35 µs    -95.2%
-Match/Hard1/1M                               1.58 ms    73.5 µs    -95.4%
-Match/Hard1/32M                              50.6 ms    2.40 ms    -95.3%
-Match_onepass_regex/16                       75.3 ns    59.4 ns    -21.1%
-Match_onepass_regex/1K                       1.52 µs    1.73 µs    +13.5%
-Match_onepass_regex/1M                       1.51 ms    1.73 ms    +15.1%
-SearchPhone/1K                               1.64 µs    2.32 µs    +41.6%
-SearchPhone/32K                              47.5 µs    74.3 µs    +56.6%
-SearchPhone/1M                               1.51 ms    3.70 ms   +145.3%
-MatchParallelShared/threads=1                64.9 ns    74.2 ns    +14.3%
-MatchParallelShared/threads=4                 303 ns     121 ns    -60.1%
-ParallelSearch/FindSubmatchIndex/threads=1   1.68 µs     195 ns    -88.4%
-ParallelSearch/FindSubmatchIndex/threads=4   2.13 µs     287 ns    -86.5%
-Set/findAll                                   745 ns    3.17 µs   +325.8%
-Set/match                                     157 ns     527 ns   +234.5%
+Find                                          127 ns     116 ns     -9.0%
+FindSubmatch                                  276 ns     209 ns    -24.4%
+FindAllNoMatches                             72.0 ns    76.6 ns     +6.3%
+FindAllAlternation                           1.53 ms    56.5 µs    -96.3%
+FindAllWords                                 3.34 ms    3.23 ms     -3.3%
+FindAllUnicode                               1.29 ms    1.13 ms    -12.3%
+ReplaceAll                                    508 ns     323 ns    -36.4%
+MatchClass                                    194 ns    66.8 ns    -65.6%
+AnchoredLiteralShortNonMatch                 35.8 ns    57.5 ns    +60.5%
+OnePassLongPrefix                            70.4 ns     100 ns    +42.2%
+HTTPPartialMatch                              410 ns     323 ns    -21.3%
+SmallHTTPPartialMatch                        91.9 ns     115 ns    +24.7%
+FullMatchEmail                               86.0 ns    83.5 ns     -2.8%
+Compile/Onepass                              4.54 µs    27.6 µs   +506.9%
+Compile/Medium                               9.35 µs    34.7 µs   +271.2%
+Compile/Hard                                 87.2 µs     242 µs   +177.4%
+Compile/Email                                5.59 µs    22.2 µs   +297.8%
+Compile/Unicode                              28.1 ms    16.7 ms    -40.6%
+Compile/Repeat                               28.2 µs    36.3 µs    +28.9%
+Match/Easy0/16                               64.8 ns    47.0 ns    -27.5%
+Match/Easy0/1K                               64.8 ns    58.9 ns     -9.0%
+Match/Easy0/1M                               65.9 ns    60.0 ns     -8.9%
+Match/Hard/16                                64.6 ns    47.0 ns    -27.2%
+Match/Hard/1K                                64.8 ns    59.4 ns     -8.3%
+Match/Hard/1M                                64.7 ns    59.1 ns     -8.6%
+Match/Hard1/16                               83.2 ns    74.0 ns    -11.2%
+Match/Hard1/32                                111 ns    62.5 ns    -43.5%
+Match/Hard1/1K                               1.72 µs     143 ns    -91.7%
+Match/Hard1/32K                              53.3 µs    2.78 µs    -94.8%
+Match/Hard1/1M                               1.70 ms    88.1 µs    -94.8%
+Match/Hard1/32M                              54.5 ms    2.88 ms    -94.7%
+Match_onepass_regex/16                       96.2 ns    81.8 ns    -15.0%
+Match_onepass_regex/1K                       1.73 µs    2.00 µs    +15.5%
+Match_onepass_regex/1M                       1.73 ms    1.98 ms    +14.8%
+SearchPhone/1K                               1.88 µs    2.62 µs    +39.0%
+SearchPhone/32K                              53.8 µs     108 µs   +101.1%
+SearchPhone/1M                               1.72 ms    4.18 ms   +143.8%
+MatchParallelShared/threads=1                87.1 ns    98.2 ns    +12.8%
+MatchParallelShared/threads=4                 500 ns     188 ns    -62.4%
+ParallelSearch/FindSubmatchIndex/threads=1   1.91 µs     231 ns    -87.9%
+ParallelSearch/FindSubmatchIndex/threads=4   2.74 µs     431 ns    -84.3%
+Set/Routes                                    115 ns     111 ns     -2.9%
+Set/Words/Line                                202 ns    72.4 ns    -64.2%
+Set/Words/32K                                54.5 µs    2.99 µs    -94.5%
+Set/Fields/Line                               267 ns     545 ns   +104.4%
+Set/Fields/32K                               73.1 µs     183 µs   +150.6%
+Set/Dense/Line                                875 ns    2.75 µs   +214.8%
+Set/Dense/32K                                 293 µs     980 µs   +234.1%
+Set/RoutesSubmatch                            264 ns     443 ns    +67.7%
 ```
 
 Most searches of small inputs take a similar time or are faster with ru-re2. RE2 is faster for some
@@ -272,10 +277,18 @@ which also help `FindAllAlternation`. Without literals to search for, RE2 can be
 `Match_onepass_regex` and `SearchPhone`, which looks for a phone number at the end of the text.
 
 The parallel benchmarks search from several threads that share one compiled expression. With four threads
-instead of one, a short search such as `MatchParallelShared` takes RE2 about 5 times as long, compared to
-1.6 times for ru-re2. Longer searches are affected less in both.
+instead of one, a short search such as `MatchParallelShared` takes RE2 about 6 times as long, compared to
+1.9 times for ru-re2. Longer searches, such as `FindSubmatchIndex`, take less than twice as long in both.
 
 The compilation benchmarks show that ru-re2 is usually slower to compile expressions, by about 3 to 6
 times for four of the six here. This includes translating the expression before `regex` compiles it.
-Compile an expression once and reuse it where possible. `RE2::Set` is also slower to match in these
-benchmarks, where 15 of the 17 small expressions in the set match.
+It is a common tradeoff in regex libraries to take longer to compile for faster execution - compile an expression once
+and reuse it where possible.
+
+The set benchmarks use `RE2::Set` to match 6 to 8 expressions at once. `Routes` matches a path against 8
+anchored routes, and the others search one log line or 32KB of logs. The two libraries take a similar
+time for `Routes`. `Words` looks for literals such as `ERROR`, where vectorized searches make ru-re2
+about 18 times faster for 32KB. RE2 is 2 to 2.5 times faster for `Fields`, with expressions such as
+`id=[0-9]+`, and more than 3 times faster for `Dense`, with expressions such as `\w+` that match almost
+everywhere. `RoutesSubmatch` instead searches for the routes joined with `|` into one expression, to also
+find the ID in the path.

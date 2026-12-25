@@ -134,44 +134,49 @@ ru-re2 with google-re2.
 
 ```text
 name \ time/op              google-re2     ru-re2                   re
-search/Literal                 3.08 µs     211 ns    -93.1%    90.6 ns
-search/MatchClass              3.25 µs     147 ns    -95.5%     552 ns
-search/Digits                  2.80 µs     277 ns    -90.1%     175 ns
-search/AnchoredShortMatch      1.06 µs     268 ns    -74.6%     136 ns
-search/NestedAlternation       1.41 µs     192 ns    -86.3%    10.5 ms
-group/Find                     1.84 µs     397 ns    -78.4%     391 ns
-group/FindSubmatch             2.06 µs     503 ns    -75.6%     285 ns
-group/HTTPPartialMatch         4.99 µs     643 ns    -87.1%     285 ns
-fullmatch/Email                2.78 µs     237 ns    -91.5%     194 ns
-findall/TenMatches             17.8 µs    1.45 µs    -91.9%    1.98 µs
-findall/Literal                52.3 µs    41.9 µs    -20.0%     352 µs
-findall/Alternation            1.82 ms    73.5 µs    -96.0%    3.20 ms
-findall/Words                  59.9 ms    3.91 ms    -93.5%    14.8 ms
-findall/Unicode                38.4 ms    1.65 ms    -95.7%    1.21 ms
-sub/ReplaceAll                 16.4 µs     715 ns    -95.6%     703 ns
-sub/Whitespace                 12.9 µs     726 ns    -94.4%     489 ns
-escape/QuoteMetaAll             587 ns    96.7 ns    -83.5%     396 ns
-match/Easy0/16                  952 ns    64.9 ns    -93.2%    59.0 ns
-match/Easy0/1K                  953 ns     159 ns    -83.3%     510 ns
-match/Easy0/1M                  945 ns     214 ns    -77.4%     568 µs
-match/Hard/16                   938 ns    65.7 ns    -93.0%    59.0 ns
-match/Hard/1K                   937 ns     159 ns    -83.0%    69.4 µs
-match/Hard/1M                   945 ns     123 ns    -86.9%     103 ms
-match/Hard1/16                  953 ns    90.9 ns    -90.5%     184 ns
-match/Hard1/1K                 2.71 µs     184 ns    -93.2%    7.50 µs
-match/Hard1/1M                 1.77 ms     114 µs    -93.6%    10.2 ms
-match/onepass_regex/16         1.05 µs     230 ns    -78.1%     138 ns
-match/onepass_regex/1K         2.80 µs    2.22 µs    -20.8%     137 ns
-match/onepass_regex/1M         1.77 ms    2.12 ms    +19.8%     140 ns
-search_threaded/1M             2.78 ms    4.83 ms    +73.8%    49.1 ms
-compile/Onepass                16.2 µs    27.8 µs    +71.4%    22.9 µs
-compile/Medium                 22.1 µs    34.4 µs    +56.1%    51.1 µs
-compile/Hard                    100 µs     218 µs   +118.0%     690 µs
-compile/Email                  17.6 µs    22.2 µs    +25.7%    45.0 µs
-compile/Unicode                24.0 ms    14.0 ms    -41.8%          -
-compile/Repeat                 38.2 µs    33.1 µs    -13.2%    10.3 µs
-set/findAll                    1.41 µs    4.65 µs   +229.8%          -
-set/match                       821 ns     982 ns    +19.6%          -
+search/Literal                 3.57 µs     291 ns    -91.8%     117 ns
+search/MatchClass              3.78 µs     199 ns    -94.7%     540 ns
+search/Digits                  3.42 µs     381 ns    -88.8%     226 ns
+search/AnchoredShortMatch      1.36 µs     330 ns    -75.8%     166 ns
+search/NestedAlternation       1.75 µs     231 ns    -86.8%    11.5 ms
+group/Find                     2.23 µs     541 ns    -75.8%     451 ns
+group/FindSubmatch             2.50 µs     661 ns    -73.5%     353 ns
+group/HTTPPartialMatch         5.56 µs     772 ns    -86.1%     363 ns
+fullmatch/Email                3.43 µs     361 ns    -89.5%     241 ns
+findall/TenMatches             21.9 µs    1.81 µs    -91.7%    2.34 µs
+findall/Literal                56.0 µs    26.2 µs    -53.1%     325 µs
+findall/Alternation            1.78 ms    63.7 µs    -96.4%    3.92 ms
+findall/Words                  66.7 ms    4.38 ms    -93.4%    16.0 ms
+findall/Unicode                44.6 ms    2.05 ms    -95.4%    1.39 ms
+sub/ReplaceAll                 18.3 µs     862 ns    -95.3%     675 ns
+sub/Whitespace                 14.3 µs     881 ns    -93.9%     575 ns
+escape/QuoteMetaAll             751 ns     141 ns    -81.2%     467 ns
+match/Easy0/16                 1.21 µs    84.1 ns    -93.1%    78.6 ns
+match/Easy0/1K                 1.21 µs     181 ns    -85.1%     542 ns
+match/Easy0/1M                 1.22 µs     152 ns    -87.5%     496 µs
+match/Hard/16                  1.20 µs    83.4 ns    -93.1%    78.4 ns
+match/Hard/1K                  1.22 µs     190 ns    -84.5%    77.2 µs
+match/Hard/1M                  1.22 µs     153 ns    -87.5%     109 ms
+match/Hard1/16                 1.25 µs     109 ns    -91.3%     217 ns
+match/Hard1/1K                 2.97 µs     181 ns    -93.9%    7.88 µs
+match/Hard1/1M                 1.76 ms    87.0 µs    -95.1%    9.45 ms
+match/onepass_regex/16         1.36 µs     310 ns    -77.2%     166 ns
+match/onepass_regex/1K         3.04 µs    2.15 µs    -29.2%     177 ns
+match/onepass_regex/1M         1.74 ms    2.01 ms    +15.6%     165 ns
+search_threaded/1M             2.61 ms    4.56 ms    +74.6%    54.1 ms
+compile/Onepass                17.9 µs    29.3 µs    +64.1%    26.9 µs
+compile/Medium                 24.3 µs    37.6 µs    +54.3%    54.0 µs
+compile/Hard                    111 µs     246 µs   +120.8%     863 µs
+compile/Email                  19.6 µs    24.5 µs    +24.7%    47.5 µs
+compile/Unicode                24.3 ms    14.3 ms    -41.0%          -
+compile/Repeat                 42.9 µs    36.5 µs    -15.0%    14.4 µs
+set/Routes                      941 ns     301 ns    -68.0%          -
+set/Words/Line                  992 ns     230 ns    -76.8%          -
+set/Words/32K                  52.5 µs    3.08 µs    -94.1%          -
+set/Fields/Line                1.22 µs     832 ns    -31.9%          -
+set/Fields/32K                 66.1 µs     171 µs   +158.8%          -
+set/Dense/Line                 1.69 µs    3.09 µs    +82.3%          -
+set/Dense/32K                   275 µs     956 µs   +247.1%          -
 ```
 
 Most of the benchmarks test simple expressions with small input. In these, ru-re2 is much faster than
@@ -181,18 +186,23 @@ you only use simple, trusted expressions with small input, and do not need RE2 s
 `re`.
 
 The match benchmarks show the tradeoffs for complexity vs input size. `re` slows down with larger input
-and more complex expressions, often significantly. It takes about 100ms to search 1MB with `Hard`,
-compared to less than 1µs for ru-re2. Notable is `Hard1`, where ru-re2 is also about 15 times faster than
+and more complex expressions, often significantly. It takes about 110ms to search 1MB with `Hard`,
+compared to less than 1µs for ru-re2. Notable is `Hard1`, where ru-re2 is also about 20 times faster than
 google-re2 for 1MB. The expression is `ABCD|CDEF|EFGH|GHIJ|IJKL|KLMN|MNOP|OPQR|QRST|STUV|UVWX|WXYZ`, a
 simple OR of literals, which the underlying [`regex`](https://github.com/rust-lang/regex) crate can find
 with vectorized searches. With other expressions, google-re2 can be faster for large input, as in
 `match/onepass_regex` and `search_threaded`, which searches 1MB for `\d{3}-\d{4}x` in each of 4 threads.
 
-`NestedAlternation` searches for `(a|a)*b` in 16 characters. `re` takes about 10ms because its time
+`NestedAlternation` searches for `(a|a)*b` in 16 characters. `re` takes more than 10ms because its time
 doubles with each character. ru-re2 and google-re2 do not backtrack, so their time grows linearly with
 the input instead.
 
-The compilation benchmarks show that ru-re2 is often slower than google-re2 to compile expressions, by up
-to 2.2 times here. They clear the cache of compiled expressions each time. Otherwise, `compile` and
-functions such as `search` reuse an expression that was compiled before. `Set` is also slower to match
-many small expressions, as in `set/findAll`.
+The compilation benchmarks show that ru-re2 is often slower than google-re2 to compile expressions.
+It is a common tradeoff in regex libraries to take longer to compile for faster execution - compile an expression once
+and reuse it where possible.
+
+The set benchmarks match 6 to 8 expressions at once, which `re` does not support. `Routes` matches a path
+against 8 anchored routes, and the others search one log line or 32KB of logs. ru-re2 is faster for
+`Routes`, and about 17 times faster to find literals such as `ERROR` in 32KB with `Words`. google-re2 is
+about 2.5 times faster in 32KB for `Fields`, with expressions such as `id=[0-9]+`, and 3.5 times faster
+for `Dense`, with expressions such as `\w+` that match almost everywhere.
