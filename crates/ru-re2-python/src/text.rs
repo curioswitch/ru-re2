@@ -190,7 +190,8 @@ pub fn slice<'py>(object: &Bound<'py, PyAny>, range: Range<usize>) -> PyResult<B
         }
         Ok(PyBytes::new(py, &data[range]).into_any())
     } else {
-        object.get_item(PySlice::new(py, start, end, 1))
+        // `PySlice::new` leaks its integers in PyO3 0.30.1.
+        object.get_item(py.get_type::<PySlice>().call1((start, end))?)
     }
 }
 

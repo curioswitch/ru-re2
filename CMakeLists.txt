@@ -30,6 +30,9 @@ FetchContent_MakeAvailable(Corrosion)
 set(binding ${CMAKE_CURRENT_SOURCE_DIR}/crates/ru-re2-cpp)
 set(sources ${binding}/cpp/re2.cc ${binding}/cpp/rewrite.cc ${binding}/cpp/set.cc ${binding}/cpp/arg.cc)
 corrosion_import_crate(MANIFEST_PATH ${binding}/Cargo.toml CRATES ru-re2-cpp CRATE_TYPES staticlib LOCKED)
+# LTO merges Rust's std into the same object as the C ABI. Its symbols then
+# clash with those of any other Rust static library in the binary.
+corrosion_set_env_vars(ru_re2_cpp CARGO_PROFILE_RELEASE_LTO=off)
 
 add_library(ru_re2 STATIC ${sources})
 add_library(ru_re2::ru_re2 ALIAS ru_re2)
@@ -39,7 +42,10 @@ target_include_directories(ru_re2 PUBLIC
 target_link_libraries(ru_re2 PRIVATE ru_re2_cpp)
 
 if(RU_RE2_INSTALL_RE2_COMPAT OR RU_RE2_BUILD_TESTS)
-  find_package(absl REQUIRED)
+  # As in RE2, a parent project's Abseil takes precedence over an installed one.
+  if(NOT TARGET absl::base)
+    find_package(absl REQUIRED)
+  endif()
   add_library(re2_compat STATIC ${sources})
   add_library(re2::re2 ALIAS re2_compat)
   set_target_properties(re2_compat PROPERTIES EXPORT_NAME re2)

@@ -121,11 +121,9 @@ def test_next_in_a_signal_handler_while_finditer_runs():
 
 @pytest.mark.parametrize("make", [str, str.encode, bytearray, memoryview])
 def test_no_leaks(make):
-    # Use offsets above 1024 for str and bytes: CPython caches smaller integers,
-    # so they would not show a leak. Python 3.14 and earlier only cache up to 256.
-    # PyO3's `PySlice::new` leaks larger integers, so use cached ones for other
-    # buffers.
-    text = "é" * (1100 if make in (str, str.encode) else 50) + "a" * 20
+    # Use offsets above 1024: CPython caches smaller integers, so they would not
+    # show a leak. Python 3.14 and earlier only cache up to 256.
+    text = "é" * 1100 + "a" * 20
     text = make(text if make in (str, str.encode) else text.encode())
     regexp = ru_re2.compile("(?P<n>a)")
     repl = "-" if make is str else b"-"
