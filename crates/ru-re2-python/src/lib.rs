@@ -22,12 +22,11 @@ use pyo3::exceptions::PyNotImplementedError;
 use pyo3::prelude::*;
 use pyo3::types::PyBytes;
 
-pyo3::import_exception!(ru_re2._error, error);
-use error as Error;
+pyo3::import_exception!(ru_re2._error, PatternError);
 
 /// Preserve the byte-valued exception argument expected by google-re2.
 fn compile_error(py: Python<'_>, message: impl AsRef<[u8]>) -> PyErr {
-    Error::new_err(PyBytes::new(py, message.as_ref()).unbind())
+    PatternError::new_err(PyBytes::new(py, message.as_ref()).unbind())
 }
 
 fn unsupported() -> PyErr {
@@ -44,7 +43,7 @@ fn unsupported() -> PyErr {
 /// Thread safety:
 ///     The search text must not be mutated while a search or finditer iterator
 ///     is active. This includes writes through other views or threads.
-///     Concurrent writes can crash the interpreter.
+///     Concurrent writes cause undefined behavior.
 #[pymodule]
 pub mod _ru_re2 {
     use pyo3::IntoPyObjectExt;
@@ -75,7 +74,7 @@ pub mod _ru_re2 {
     ///     The compiled pattern.
     ///
     /// Raises:
-    ///     ru_re2.error: If the pattern is invalid or requires more than `max_mem`,
+    ///     ru_re2.PatternError: If the pattern is invalid or requires more than `max_mem`,
     ///         or if the options are invalid.
     #[pyfunction]
     #[pyo3(signature = (pattern, options=None, flags=0))]
@@ -94,7 +93,7 @@ pub mod _ru_re2 {
         )?;
         if let Ok(regexp) = pattern.cast::<Regexp>() {
             if flags != 0 || options.is_some_and(|o| o.0.is_instance_of::<Options>()) {
-                return Err(crate::Error::new_err(
+                return Err(crate::PatternError::new_err(
                     "pattern is already compiled, so options may not be specified",
                 ));
             }
@@ -120,7 +119,7 @@ pub mod _ru_re2 {
     ///     The first match, or `None` if there is no match.
     ///
     /// Raises:
-    ///     ru_re2.error: If the pattern or options are invalid, or matching requires
+    ///     ru_re2.PatternError: If the pattern or options are invalid, or matching requires
     ///         an additional matcher that exceeds `max_mem`.
     ///     BufferError: If `text` is a buffer but not a one-dimensional sequence of
     ///         bytes.
@@ -150,7 +149,7 @@ pub mod _ru_re2 {
     ///     The match, or `None` if the start of `text` does not match.
     ///
     /// Raises:
-    ///     ru_re2.error: If the pattern or options are invalid.
+    ///     ru_re2.PatternError: If the pattern or options are invalid.
     ///     BufferError: If `text` is a buffer but not a one-dimensional sequence of
     ///         bytes.
     #[pyfunction]
@@ -179,7 +178,7 @@ pub mod _ru_re2 {
     ///     The match, or `None` if `text` as a whole does not match.
     ///
     /// Raises:
-    ///     ru_re2.error: If the pattern or options are invalid.
+    ///     ru_re2.PatternError: If the pattern or options are invalid.
     ///     BufferError: If `text` is a buffer but not a one-dimensional sequence of
     ///         bytes.
     #[pyfunction]
@@ -208,7 +207,7 @@ pub mod _ru_re2 {
     ///     An iterator over the matches.
     ///
     /// Raises:
-    ///     ru_re2.error: If the pattern or options are invalid, or matching requires
+    ///     ru_re2.PatternError: If the pattern or options are invalid, or matching requires
     ///         an additional matcher that exceeds `max_mem`.
     ///     BufferError: If `text` is a buffer but not a one-dimensional sequence of
     ///         bytes.
@@ -240,7 +239,7 @@ pub mod _ru_re2 {
     ///     if it has several. Groups that did not match are empty.
     ///
     /// Raises:
-    ///     ru_re2.error: If the pattern or options are invalid, or matching requires
+    ///     ru_re2.PatternError: If the pattern or options are invalid, or matching requires
     ///         an additional matcher that exceeds `max_mem`.
     ///     TypeError: If the type of `text` cannot be constructed without arguments,
     ///         such as `memoryview`.
@@ -273,7 +272,7 @@ pub mod _ru_re2 {
     ///     match are `None`.
     ///
     /// Raises:
-    ///     ru_re2.error: If the pattern or options are invalid, or matching requires
+    ///     ru_re2.PatternError: If the pattern or options are invalid, or matching requires
     ///         an additional matcher that exceeds `max_mem`.
     ///     BufferError: If `text` is a buffer but not a one-dimensional sequence of
     ///         bytes.
@@ -308,7 +307,7 @@ pub mod _ru_re2 {
     ///     The text with matches replaced.
     ///
     /// Raises:
-    ///     ru_re2.error: If the pattern or options are invalid, or matching requires
+    ///     ru_re2.PatternError: If the pattern or options are invalid, or matching requires
     ///         an additional matcher that exceeds `max_mem`.
     ///     IndexError: If the template refers to a group that does not exist.
     ///     ValueError: If the template contains an invalid escape.
@@ -346,7 +345,7 @@ pub mod _ru_re2 {
     ///     The text with matches replaced and the number of replacements.
     ///
     /// Raises:
-    ///     ru_re2.error: If the pattern or options are invalid, or matching requires
+    ///     ru_re2.PatternError: If the pattern or options are invalid, or matching requires
     ///         an additional matcher that exceeds `max_mem`.
     ///     IndexError: If the template refers to a group that does not exist.
     ///     ValueError: If the template contains an invalid escape.

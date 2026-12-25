@@ -36,25 +36,25 @@ string patterns. Inline flags affect matching without changing this attribute.
 
 ## Matching multiple patterns
 
-Use `SearchSet` to find patterns anywhere in the input, `MatchSet` to
-match at the start, or `FullMatchSet` to match the entire input.
-`Add` returns the pattern's index. `Match` returns the matching indices
+Use `searchset` to find patterns anywhere in the input, `matchset` to
+match at the start, or `fullmatchset` to match the entire input.
+`add` returns the pattern's index. `match` returns the matching indices
 in ascending order, or `None` if nothing matches.
 
 ```python
 import ru_re2 as re2
 
-files = re2.Set.SearchSet()
-source = files.Add(r"^src/")
-test = files.Add(r"^tests/")
-rust = files.Add(r"\.rs$")
-files.Compile()
-assert files.Match("src/lib.rs") == [source, rust]
-assert files.Match("tests/README.md") == [test]
+files = re2.Set.searchset()
+source = files.add(r"^src/")
+test = files.add(r"^tests/")
+rust = files.add(r"\.rs$")
+files.compile()
+assert files.match("src/lib.rs") == [source, rust]
+assert files.match("tests/README.md") == [test]
 ```
 
-Call `Compile()` once after adding all patterns. Even if compilation fails,
-subsequent calls to `Add()` or `Compile()` raise `re2.error`.
+Call `compile()` once after adding all patterns. Even if compilation fails,
+subsequent calls to `add()` or `compile()` raise `re2.PatternError`.
 
 ## Search ranges and offsets
 
@@ -85,7 +85,7 @@ one-dimensional NumPy `uint8` arrays, without copying or locking them.
 Do not mutate the text during a search or while a `finditer` iterator is
 active. This includes writes through another view, thread or replacement
 callback. A buffer export prevents a `bytearray` from resizing, but
-concurrent writes to existing bytes can crash the interpreter. Match
+concurrent writes to existing bytes cause undefined behavior. Match
 objects read groups from the original text. Use `bytes` if you need
 stable group contents.
 
@@ -104,6 +104,9 @@ lists known differences to check when porting existing code from google-re2.
   and sets with `re2.Options(encoding=re2.Options.Encoding.LATIN1)`.
 - `Filter`, `possiblematchrange`, `programfanout` and `reverseprogramfanout`
   raise `NotImplementedError`.
+- Some names from google-re2 are deprecated, such as `error` for `PatternError`
+  and `Set.Add` for `Set.add`. They still work without a warning, but type
+  checkers can report them.
 
 ## Wheels
 

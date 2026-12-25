@@ -7,7 +7,7 @@ use pyo3::exceptions::PyIndexError;
 use pyo3::gc::PyVisit;
 use pyo3::intern;
 use pyo3::prelude::*;
-use pyo3::types::{PyBytes, PyDict, PyInt, PyList, PyString, PyTuple};
+use pyo3::types::{PyBytes, PyDict, PyGenericAlias, PyInt, PyList, PyString, PyTuple, PyType};
 use ru_re2::__re2::{self, Anchor, Engine, SlotBuf};
 
 use crate::hints::{
@@ -26,7 +26,7 @@ use crate::{compile_error, unsupported};
 /// Thread safety:
 ///     The text must not be mutated during a search or while a finditer iterator
 ///     is active.
-#[pyclass(name = "_Regexp", module = "ru_re2._ru_re2", frozen)]
+#[pyclass(module = "ru_re2._ru_re2", frozen)]
 pub struct Regexp {
     pattern: Py<PyAny>,
     /// The options used to compile the pattern.
@@ -102,7 +102,7 @@ impl Regexp {
         let is_str = pattern.is_instance_of::<PyString>();
         let settings = options.re2(flags);
         if is_str && settings.encoding == __re2::Encoding::Latin1 {
-            return Err(crate::Error::new_err(
+            return Err(crate::PatternError::new_err(
                 "string type of pattern is str, but encoding specified in options is LATIN1",
             ));
         }
@@ -154,7 +154,7 @@ impl Regexp {
     ///     The first match, or `None` if there is no match.
     ///
     /// Raises:
-    ///     ru_re2.error: If matching requires an additional matcher that exceeds
+    ///     ru_re2.PatternError: If matching requires an additional matcher that exceeds
     ///         `max_mem`.
     ///     BufferError: If `text` is a buffer but not a one-dimensional sequence of
     ///         bytes.
@@ -234,7 +234,7 @@ impl Regexp {
     ///     An iterator over the matches.
     ///
     /// Raises:
-    ///     ru_re2.error: If matching requires an additional matcher that exceeds
+    ///     ru_re2.PatternError: If matching requires an additional matcher that exceeds
     ///         `max_mem`.
     ///     BufferError: If `text` is a buffer but not a one-dimensional sequence of
     ///         bytes.
@@ -265,7 +265,7 @@ impl Regexp {
     ///     if it has several. Groups that did not match are empty.
     ///
     /// Raises:
-    ///     ru_re2.error: If matching requires an additional matcher that exceeds
+    ///     ru_re2.PatternError: If matching requires an additional matcher that exceeds
     ///         `max_mem`.
     ///     TypeError: If the type of `text` cannot be constructed without arguments,
     ///         such as `memoryview`.
@@ -313,7 +313,7 @@ impl Regexp {
     ///     match are `None`.
     ///
     /// Raises:
-    ///     ru_re2.error: If matching requires an additional matcher that exceeds
+    ///     ru_re2.PatternError: If matching requires an additional matcher that exceeds
     ///         `max_mem`.
     ///     BufferError: If `text` is a buffer but not a one-dimensional sequence of
     ///         bytes.
@@ -346,7 +346,7 @@ impl Regexp {
     ///     The text with matches replaced and the number of replacements.
     ///
     /// Raises:
-    ///     ru_re2.error: If matching requires an additional matcher that exceeds
+    ///     ru_re2.PatternError: If matching requires an additional matcher that exceeds
     ///         `max_mem`.
     ///     IndexError: If the template refers to a group that does not exist.
     ///     ValueError: If the template contains an invalid escape.
@@ -414,7 +414,7 @@ impl Regexp {
     ///     The text with matches replaced.
     ///
     /// Raises:
-    ///     ru_re2.error: If matching requires an additional matcher that exceeds
+    ///     ru_re2.PatternError: If matching requires an additional matcher that exceeds
     ///         `max_mem`.
     ///     IndexError: If the template refers to a group that does not exist.
     ///     ValueError: If the template contains an invalid escape.
@@ -452,9 +452,9 @@ impl Regexp {
         Ok((py.import("ru_re2")?.getattr("compile")?, args))
     }
 
-    #[pyo3(signature = (*args: "Any"))]
-    fn possiblematchrange(_slf: &Bound<'_, Self>, args: &Bound<'_, PyTuple>) -> PyResult<Never> {
-        let _ = args;
+    #[pyo3(signature = (maxlen: "Any"))]
+    fn possiblematchrange(_slf: &Bound<'_, Self>, maxlen: &Bound<'_, PyAny>) -> PyResult<Never> {
+        let _ = maxlen;
         Err(unsupported())
     }
 
@@ -497,7 +497,7 @@ impl Regexp {
 pub type Span = Option<(usize, usize)>;
 
 /// A match and its capture offsets in the original input.
-#[pyclass(name = "_Match", module = "ru_re2._ru_re2", frozen)]
+#[pyclass(module = "ru_re2._ru_re2", frozen)]
 pub struct Match {
     /// The compiled pattern that produced the match.
     #[pyo3(get, name = "re")]
@@ -529,6 +529,15 @@ impl Match {
     fn __traverse__(&self, visit: PyVisit<'_>) -> Result<(), pyo3::PyTraverseError> {
         visit.call(&self.regexp)?;
         visit.call(&self.text)
+    }
+
+    // `Match` is generic in the type of the text, like `re.Match`.
+    #[classmethod]
+    fn __class_getitem__<'py>(
+        cls: &Bound<'py, PyType>,
+        item: &Bound<'py, PyAny>,
+    ) -> PyResult<Bound<'py, PyGenericAlias>> {
+        PyGenericAlias::new(cls.py(), cls, item)
     }
 
     fn __copy__(slf: Py<Self>) -> SelfResult<Py<Self>> {

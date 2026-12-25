@@ -18,12 +18,15 @@
 
 [`compile`][ru_re2.compile] and the search functions return these types. They cannot be constructed directly.
 
-::: ru_re2._Regexp
-::: ru_re2._Match
+::: ru_re2.Regexp
+::: ru_re2.Match
 
 ## Sets
 
 ::: ru_re2.Set
+    options:
+      # Leave out the deprecated names, which start with a capital.
+      filters: ["!^_", "!^[A-Z]"]
 
 ## Options
 
@@ -31,4 +34,4 @@
 
 ## Exceptions
 
-::: ru_re2.error
+::: ru_re2.PatternError

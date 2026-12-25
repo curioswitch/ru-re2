@@ -10,10 +10,11 @@ String patterns and sets also accept re.U.
 Thread safety:
     The search text must not be mutated while a search or finditer iterator
     is active. This includes writes through other views or threads.
-    Concurrent writes can crash the interpreter.
+    Concurrent writes cause undefined behavior.
 """
 
 from collections.abc import Callable, Iterator
+from types import GenericAlias
 from typing import (
     Any,
     AnyStr,
@@ -27,13 +28,15 @@ from typing import (
     overload,
 )
 
+from typing_extensions import deprecated
+
 __all__ = [
     "Filter",
+    "Match",
     "Options",
+    "Regexp",
     "Set",
     "_Encoding",
-    "_Match",
-    "_Regexp",
     "compile",
     "escape",
     "findall",
@@ -55,6 +58,128 @@ class Filter:
         NotImplementedError: Always, when creating a `Filter`.
     """
     def __new__(cls, /) -> Filter: ...
+
+@final
+class Match(Generic[AnyStr]):
+    """A match and its capture offsets in the original input."""
+    @classmethod
+    def __class_getitem__(cls, /, item: Any) -> GenericAlias: ...
+    def __copy__(self, /) -> Self: ...
+    def __deepcopy__(self, /, _memo: Any) -> Self: ...
+    def __getitem__(self, group: int | str | bytes, /) -> AnyStr | None: ...
+    def end(self, /, group: int | str | bytes | None = None) -> int:
+        """Returns the offset just past the group.
+
+        Args:
+            group: The group's number or name. Defaults to the whole match.
+
+        Returns:
+            The end offset, or -1 if the group did not match.
+
+        Raises:
+            IndexError: If the group does not exist.
+        """
+    @property
+    def endpos(self, /) -> int:
+        """The offset where the search ended."""
+    def expand(self, /, template: AnyStr) -> AnyStr:
+        """Expands capture references in the replacement template using this match.
+
+        Args:
+            template: The replacement template, as for `sub`.
+
+        Returns:
+            The expanded template.
+
+        Raises:
+            IndexError: If the template refers to a group that does not exist.
+            ValueError: If the template contains an invalid escape.
+        """
+    @overload
+    def group(self, /) -> AnyStr: ...
+    @overload
+    def group(self, group: int | str | bytes, /) -> AnyStr | None: ...
+    @overload
+    def group(  # noqa: D417 - documented as the runtime's *groups
+        self,
+        group: int | str | bytes,
+        other: int | str | bytes,
+        /,
+        *groups: int | str | bytes,
+    ) -> tuple[AnyStr | None, ...]:
+        """Returns the text of one or more groups.
+
+        Args:
+            *groups: The numbers or names of the groups. Defaults to the whole match.
+
+        Returns:
+            The text of a single group, or a tuple if several are given. Groups that
+            did not match are `None`.
+
+        Raises:
+            IndexError: If a group does not exist.
+        """
+    def groupdict(self, /, default: Any | None = None) -> dict[Any, AnyStr | Any]:
+        """Returns named captures as a dictionary.
+
+        Args:
+            default: The value for groups that did not match.
+
+        Returns:
+            A map from the name of each group to its text, or to `default` if it did
+            not match.
+        """
+    def groups(self, /, default: Any | None = None) -> tuple[AnyStr | Any, ...]:
+        """Returns all captures as a tuple.
+
+        Args:
+            default: The value for groups that did not match.
+
+        Returns:
+            The text of each group, or `default` if it did not match.
+        """
+    @property
+    def lastgroup(self, /) -> Any | None:
+        """Returns the name of the group selected by lastindex, or None if unnamed or absent."""
+    @property
+    def lastindex(self, /) -> int | None:
+        """Returns the group that ends furthest to the right.
+
+        If groups end at the same offset, the lowest group number wins.
+        """
+    @property
+    def pos(self, /) -> int:
+        """The offset where the search started."""
+    @property
+    def re(self, /) -> Regexp:
+        """The compiled pattern that produced the match."""
+    def span(self, /, group: int | str | bytes | None = None) -> tuple[int, int]:
+        """Returns the start and end offsets of a group.
+
+        Args:
+            group: The group's number or name. Defaults to the whole match.
+
+        Returns:
+            The start and end offsets, or `(-1, -1)` if the group did not match.
+
+        Raises:
+            IndexError: If the group does not exist.
+        """
+    def start(self, /, group: int | str | bytes | None = None) -> int:
+        """Returns the start offset of a group.
+
+        Args:
+            group: The group's number or name. Defaults to the whole match.
+
+        Returns:
+            The start offset, or -1 if the group did not match.
+
+        Raises:
+            IndexError: If the group does not exist.
+        """
+    @property
+    def string(self, /) -> AnyStr:
+        """The text passed to the search."""
 
 @final
 class Options:
@@ -162,231 +287,7 @@ class Options:
     def word_boundary(self, /, value: bool) -> None: ...
 
 @final
-class Set:
-    """Matches several patterns in a single search.
-
-    Call `Add` for each pattern, then `Compile` once before calling `Match`.
-    """
-    def Add(self, /, pattern: str | bytes) -> int:
-        """Adds a pattern and returns its index.
-
-        Args:
-            pattern: The `str` or `bytes` pattern to add.
-
-        Returns:
-            The index that `Match` returns for the pattern.
-
-        Raises:
-            ru_re2.error: If the pattern is invalid or `Compile` was already called.
-        """
-    def Compile(self, /) -> None:
-        """Compiles the set and consumes the builder, even on failure.
-
-        Further calls to `Add` or `Compile` raise `ru_re2.error`.
-
-        Raises:
-            ru_re2.error: If the set requires more than `max_mem` or `Compile` was
-                already called.
-        """
-    @staticmethod
-    def FullMatchSet(
-        options: Options | int | None = None, flags: SupportsIndex = 0
-    ) -> Set:
-        """Create a set whose patterns match the entire input.
-
-        Args:
-            options: An `Options` object or `re` flags.
-            flags: The `re` flags. Cannot be combined with `options`.
-
-        Returns:
-            An empty set.
-
-        Raises:
-            ru_re2.error: If the options are invalid.
-        """
-    def Match(self, /, text: str | bytes) -> list[int] | None:
-        """Returns matching indices in ascending order, or `None` for no match.
-
-        Thread safety:
-            The text must not be concurrently mutated during this operation.
-
-        Args:
-            text: The `str`, `bytes` or byte buffer to search.
-
-        Returns:
-            The indices of the matching patterns, or `None` if no pattern matches or
-            `Compile` has not succeeded.
-
-        Raises:
-            BufferError: If `text` is a buffer but not a one-dimensional sequence of
-                bytes.
-        """
-    @staticmethod
-    def MatchSet(options: Options | int | None = None, flags: SupportsIndex = 0) -> Set:
-        """Create a set whose patterns match at the start of the input.
-
-        Args:
-            options: An `Options` object or `re` flags.
-            flags: The `re` flags. Cannot be combined with `options`.
-
-        Returns:
-            An empty set.
-
-        Raises:
-            ru_re2.error: If the options are invalid.
-        """
-    @staticmethod
-    def SearchSet(
-        options: Options | int | None = None, flags: SupportsIndex = 0
-    ) -> Set:
-        """Create a set whose patterns match anywhere in the input.
-
-        Args:
-            options: An `Options` object or `re` flags.
-            flags: The `re` flags. Cannot be combined with `options`.
-
-        Returns:
-            An empty set.
-
-        Raises:
-            ru_re2.error: If the options are invalid.
-        """
-
-@final
-class _Encoding:
-    """Character encoding for patterns and sets."""
-
-    LATIN1: Final[_Encoding]
-    UTF8: Final[_Encoding]
-    __members__: Final[dict]
-    def __eq__(self, value: object, /) -> bool: ...
-    def __hash__(self, /) -> int: ...
-    def __int__(self, /) -> int: ...
-    def __ne__(self, value: object, /) -> bool: ...
-    def __reduce__(self, /) -> str: ...
-
-@final
-class _Match(Generic[AnyStr]):
-    """A match and its capture offsets in the original input."""
-    def __copy__(self, /) -> Self: ...
-    def __deepcopy__(self, /, _memo: Any) -> Self: ...
-    def __getitem__(self, group: int | str | bytes, /) -> AnyStr | None: ...
-    def end(self, /, group: int | str | bytes | None = None) -> int:
-        """Returns the offset just past the group.
-
-        Args:
-            group: The group's number or name. Defaults to the whole match.
-
-        Returns:
-            The end offset, or -1 if the group did not match.
-
-        Raises:
-            IndexError: If the group does not exist.
-        """
-    @property
-    def endpos(self, /) -> int:
-        """The offset where the search ended."""
-    def expand(self, /, template: AnyStr) -> AnyStr:
-        """Expands capture references in the replacement template using this match.
-
-        Args:
-            template: The replacement template, as for `sub`.
-
-        Returns:
-            The expanded template.
-
-        Raises:
-            IndexError: If the template refers to a group that does not exist.
-            ValueError: If the template contains an invalid escape.
-        """
-    @overload
-    def group(self, /) -> AnyStr: ...
-    @overload
-    def group(self, group: int | str | bytes, /) -> AnyStr | None: ...
-    @overload
-    def group(  # noqa: D417 - documented as the runtime's *groups
-        self,
-        group: int | str | bytes,
-        other: int | str | bytes,
-        /,
-        *groups: int | str | bytes,
-    ) -> tuple[AnyStr | None, ...]:
-        """Returns the text of one or more groups.
-
-        Args:
-            *groups: The numbers or names of the groups. Defaults to the whole match.
-
-        Returns:
-            The text of a single group, or a tuple if several are given. Groups that
-            did not match are `None`.
-
-        Raises:
-            IndexError: If a group does not exist.
-        """
-    def groupdict(self, /, default: Any | None = None) -> dict[Any, AnyStr | Any]:
-        """Returns named captures as a dictionary.
-
-        Args:
-            default: The value for groups that did not match.
-
-        Returns:
-            A map from the name of each group to its text, or to `default` if it did
-            not match.
-        """
-    def groups(self, /, default: Any | None = None) -> tuple[AnyStr | Any, ...]:
-        """Returns all captures as a tuple.
-
-        Args:
-            default: The value for groups that did not match.
-
-        Returns:
-            The text of each group, or `default` if it did not match.
-        """
-    @property
-    def lastgroup(self, /) -> Any | None:
-        """Returns the name of the group selected by lastindex, or None if unnamed or absent."""
-    @property
-    def lastindex(self, /) -> int | None:
-        """Returns the group that ends furthest to the right.
-
-        If groups end at the same offset, the lowest group number wins.
-        """
-    @property
-    def pos(self, /) -> int:
-        """The offset where the search started."""
-    @property
-    def re(self, /) -> _Regexp:
-        """The compiled pattern that produced the match."""
-    def span(self, /, group: int | str | bytes | None = None) -> tuple[int, int]:
-        """Returns the start and end offsets of a group.
-
-        Args:
-            group: The group's number or name. Defaults to the whole match.
-
-        Returns:
-            The start and end offsets, or `(-1, -1)` if the group did not match.
-
-        Raises:
-            IndexError: If the group does not exist.
-        """
-    def start(self, /, group: int | str | bytes | None = None) -> int:
-        """Returns the start offset of a group.
-
-        Args:
-            group: The group's number or name. Defaults to the whole match.
-
-        Returns:
-            The start offset, or -1 if the group did not match.
-
-        Raises:
-            IndexError: If the group does not exist.
-        """
-    @property
-    def string(self, /) -> AnyStr:
-        """The text passed to the search."""
-
-@final
-class _Regexp:
+class Regexp:
     """A compiled pattern.
 
     Thread safety:
@@ -413,14 +314,14 @@ class _Regexp:
             if it has several. Groups that did not match are empty.
 
         Raises:
-            ru_re2.error: If matching requires an additional matcher that exceeds
+            ru_re2.PatternError: If matching requires an additional matcher that exceeds
                 `max_mem`.
             TypeError: If the type of `text` cannot be constructed without arguments,
                 such as `memoryview`.
         """
     def finditer(
         self, /, text: AnyStr, pos: int | None = None, endpos: int | None = None
-    ) -> Iterator[_Match[AnyStr]]:
+    ) -> Iterator[Match[AnyStr]]:
         """Yields non-overlapping matches between pos and endpos.
 
         Thread safety:
@@ -435,7 +336,7 @@ class _Regexp:
             An iterator over the matches.
 
         Raises:
-            ru_re2.error: If matching requires an additional matcher that exceeds
+            ru_re2.PatternError: If matching requires an additional matcher that exceeds
                 `max_mem`.
             BufferError: If `text` is a buffer but not a one-dimensional sequence of
                 bytes.
@@ -445,7 +346,7 @@ class _Regexp:
         """The `re` flags. `re.UNICODE` is set for a str pattern."""
     def fullmatch(
         self, /, text: AnyStr, pos: int | None = None, endpos: int | None = None
-    ) -> _Match[AnyStr] | None:
+    ) -> Match[AnyStr] | None:
         """Returns a match covering the range from pos to endpos, or None.
 
         Thread safety:
@@ -471,7 +372,7 @@ class _Regexp:
         """The number of capture groups."""
     def match(
         self, /, text: AnyStr, pos: int | None = None, endpos: int | None = None
-    ) -> _Match[AnyStr] | None:
+    ) -> Match[AnyStr] | None:
         """Returns a match starting at pos, or None.
 
         Thread safety:
@@ -495,7 +396,7 @@ class _Regexp:
     @property
     def pattern(self, /) -> str | bytes:
         """The pattern as given."""
-    def possiblematchrange(self, /, *args: Any) -> Never: ...
+    def possiblematchrange(self, /, maxlen: Any) -> Never: ...
     @property
     def programfanout(self, /) -> Never: ...
     @property
@@ -508,7 +409,7 @@ class _Regexp:
         """Estimates the instruction count for a reverse search."""
     def search(
         self, /, text: AnyStr, pos: int | None = None, endpos: int | None = None
-    ) -> _Match[AnyStr] | None:
+    ) -> Match[AnyStr] | None:
         """Returns the first match between pos and endpos, or None.
 
         Thread safety:
@@ -523,7 +424,7 @@ class _Regexp:
             The first match, or `None` if there is no match.
 
         Raises:
-            ru_re2.error: If matching requires an additional matcher that exceeds
+            ru_re2.PatternError: If matching requires an additional matcher that exceeds
                 `max_mem`.
             BufferError: If `text` is a buffer but not a one-dimensional sequence of
                 bytes.
@@ -544,7 +445,7 @@ class _Regexp:
             match are `None`.
 
         Raises:
-            ru_re2.error: If matching requires an additional matcher that exceeds
+            ru_re2.PatternError: If matching requires an additional matcher that exceeds
                 `max_mem`.
             BufferError: If `text` is a buffer but not a one-dimensional sequence of
                 bytes.
@@ -552,7 +453,7 @@ class _Regexp:
     def sub(
         self,
         /,
-        repl: AnyStr | Callable[[_Match[AnyStr]], AnyStr],
+        repl: AnyStr | Callable[[Match[AnyStr]], AnyStr],
         text: AnyStr,
         count: SupportsIndex = 0,
     ) -> AnyStr:
@@ -572,7 +473,7 @@ class _Regexp:
             The text with matches replaced.
 
         Raises:
-            ru_re2.error: If matching requires an additional matcher that exceeds
+            ru_re2.PatternError: If matching requires an additional matcher that exceeds
                 `max_mem`.
             IndexError: If the template refers to a group that does not exist.
             ValueError: If the template contains an invalid escape.
@@ -582,7 +483,7 @@ class _Regexp:
     def subn(
         self,
         /,
-        repl: AnyStr | Callable[[_Match[AnyStr]], AnyStr],
+        repl: AnyStr | Callable[[Match[AnyStr]], AnyStr],
         text: AnyStr,
         count: SupportsIndex = 0,
     ) -> tuple[AnyStr, int]:
@@ -602,7 +503,7 @@ class _Regexp:
             The text with matches replaced and the number of replacements.
 
         Raises:
-            ru_re2.error: If matching requires an additional matcher that exceeds
+            ru_re2.PatternError: If matching requires an additional matcher that exceeds
                 `max_mem`.
             IndexError: If the template refers to a group that does not exist.
             ValueError: If the template contains an invalid escape.
@@ -610,11 +511,140 @@ class _Regexp:
                 such as `memoryview`.
         """
 
+@final
+class Set:
+    """Matches several patterns in a single search.
+
+    Call `add` for each pattern, then `compile` once before calling `match`.
+    """
+    @deprecated("Use `add` instead")
+    def Add(self, /, pattern: str | bytes) -> int:
+        """Deprecated: Use `add` instead."""
+    @deprecated("Use `compile` instead")
+    def Compile(self, /) -> None:
+        """Deprecated: Use `compile` instead."""
+    @staticmethod
+    @deprecated("Use `fullmatchset` instead")
+    def FullMatchSet(
+        options: Options | int | None = None, flags: SupportsIndex = 0
+    ) -> Set:
+        """Deprecated: Use `fullmatchset` instead."""
+    @deprecated("Use `match` instead")
+    def Match(self, /, text: str | bytes) -> list[int] | None:
+        """Deprecated: Use `match` instead."""
+    @staticmethod
+    @deprecated("Use `matchset` instead")
+    def MatchSet(options: Options | int | None = None, flags: SupportsIndex = 0) -> Set:
+        """Deprecated: Use `matchset` instead."""
+    @staticmethod
+    @deprecated("Use `searchset` instead")
+    def SearchSet(
+        options: Options | int | None = None, flags: SupportsIndex = 0
+    ) -> Set:
+        """Deprecated: Use `searchset` instead."""
+    def add(self, /, pattern: str | bytes) -> int:
+        """Adds a pattern and returns its index.
+
+        Args:
+            pattern: The `str` or `bytes` pattern to add.
+
+        Returns:
+            The index that `match` returns for the pattern.
+
+        Raises:
+            ru_re2.PatternError: If the pattern is invalid or `compile` was already called.
+        """
+    def compile(self, /) -> None:
+        """Compiles the set and consumes the builder, even on failure.
+
+        Further calls to `add` or `compile` raise `ru_re2.PatternError`.
+
+        Raises:
+            ru_re2.PatternError: If the set requires more than `max_mem` or `compile` was
+                already called.
+        """
+    @staticmethod
+    def fullmatchset(
+        options: Options | int | None = None, flags: SupportsIndex = 0
+    ) -> Set:
+        """Create a set whose patterns match the entire input.
+
+        Args:
+            options: An `Options` object or `re` flags.
+            flags: The `re` flags. Cannot be combined with `options`.
+
+        Returns:
+            An empty set.
+
+        Raises:
+            ru_re2.PatternError: If the options are invalid.
+        """
+    def match(self, /, text: str | bytes) -> list[int] | None:
+        """Returns matching indices in ascending order, or `None` for no match.
+
+        Thread safety:
+            The text must not be concurrently mutated during this operation.
+
+        Args:
+            text: The `str`, `bytes` or byte buffer to search.
+
+        Returns:
+            The indices of the matching patterns, or `None` if no pattern matches or
+            `compile` has not succeeded.
+
+        Raises:
+            BufferError: If `text` is a buffer but not a one-dimensional sequence of
+                bytes.
+        """
+    @staticmethod
+    def matchset(options: Options | int | None = None, flags: SupportsIndex = 0) -> Set:
+        """Create a set whose patterns match at the start of the input.
+
+        Args:
+            options: An `Options` object or `re` flags.
+            flags: The `re` flags. Cannot be combined with `options`.
+
+        Returns:
+            An empty set.
+
+        Raises:
+            ru_re2.PatternError: If the options are invalid.
+        """
+    @staticmethod
+    def searchset(
+        options: Options | int | None = None, flags: SupportsIndex = 0
+    ) -> Set:
+        """Create a set whose patterns match anywhere in the input.
+
+        Args:
+            options: An `Options` object or `re` flags.
+            flags: The `re` flags. Cannot be combined with `options`.
+
+        Returns:
+            An empty set.
+
+        Raises:
+            ru_re2.PatternError: If the options are invalid.
+        """
+
+@final
+class _Encoding:
+    """Character encoding for patterns and sets."""
+
+    LATIN1: Final[_Encoding]
+    UTF8: Final[_Encoding]
+    __members__: Final[dict]
+    def __eq__(self, value: object, /) -> bool: ...
+    def __hash__(self, /) -> int: ...
+    def __int__(self, /) -> int: ...
+    def __ne__(self, value: object, /) -> bool: ...
+    def __reduce__(self, /) -> str: ...
+
 def compile(
-    pattern: str | bytes | _Regexp,
+    pattern: str | bytes | Regexp,
     options: Options | int | None = None,
     flags: SupportsIndex = 0,
-) -> _Regexp:
+) -> Regexp:
     """Compile an RE2 pattern for repeated searches.
 
     Args:
@@ -627,7 +657,7 @@ def compile(
         The compiled pattern.
 
     Raises:
-        ru_re2.error: If the pattern is invalid or requires more than `max_mem`,
+        ru_re2.PatternError: If the pattern is invalid or requires more than `max_mem`,
             or if the options are invalid.
     """
 
@@ -642,7 +672,7 @@ def escape(pattern: AnyStr) -> AnyStr:
     """
 
 def findall(
-    pattern: str | bytes | _Regexp,
+    pattern: str | bytes | Regexp,
     text: AnyStr,
     options: Options | int | None = None,
     flags: SupportsIndex = 0,
@@ -664,18 +694,18 @@ def findall(
         if it has several. Groups that did not match are empty.
 
     Raises:
-        ru_re2.error: If the pattern or options are invalid, or matching requires
+        ru_re2.PatternError: If the pattern or options are invalid, or matching requires
             an additional matcher that exceeds `max_mem`.
         TypeError: If the type of `text` cannot be constructed without arguments,
             such as `memoryview`.
     """
 
 def finditer(
-    pattern: str | bytes | _Regexp,
+    pattern: str | bytes | Regexp,
     text: AnyStr,
     options: Options | int | None = None,
     flags: SupportsIndex = 0,
-) -> Iterator[_Match[AnyStr]]:
+) -> Iterator[Match[AnyStr]]:
     """Yield non-overlapping matches in order, including empty matches.
 
     Thread safety:
@@ -691,18 +721,18 @@ def finditer(
         An iterator over the matches.
 
     Raises:
-        ru_re2.error: If the pattern or options are invalid, or matching requires
+        ru_re2.PatternError: If the pattern or options are invalid, or matching requires
             an additional matcher that exceeds `max_mem`.
         BufferError: If `text` is a buffer but not a one-dimensional sequence of
             bytes.
     """
 
 def fullmatch(
-    pattern: str | bytes | _Regexp,
+    pattern: str | bytes | Regexp,
     text: AnyStr,
     options: Options | int | None = None,
     flags: SupportsIndex = 0,
-) -> _Match[AnyStr] | None:
+) -> Match[AnyStr] | None:
     """Return a match covering all of text, or None.
 
     Thread safety:
@@ -718,17 +748,17 @@ def fullmatch(
         The match, or `None` if `text` as a whole does not match.
 
     Raises:
-        ru_re2.error: If the pattern or options are invalid.
+        ru_re2.PatternError: If the pattern or options are invalid.
         BufferError: If `text` is a buffer but not a one-dimensional sequence of
             bytes.
     """
 
 def match(
-    pattern: str | bytes | _Regexp,
+    pattern: str | bytes | Regexp,
     text: AnyStr,
     options: Options | int | None = None,
     flags: SupportsIndex = 0,
-) -> _Match[AnyStr] | None:
+) -> Match[AnyStr] | None:
     """Return a match at the start of text, or None.
 
     Thread safety:
@@ -744,7 +774,7 @@ def match(
         The match, or `None` if the start of `text` does not match.
 
     Raises:
-        ru_re2.error: If the pattern or options are invalid.
+        ru_re2.PatternError: If the pattern or options are invalid.
         BufferError: If `text` is a buffer but not a one-dimensional sequence of
             bytes.
     """
@@ -753,11 +783,11 @@ def purge() -> None:
     """Clear the pattern cache."""
 
 def search(
-    pattern: str | bytes | _Regexp,
+    pattern: str | bytes | Regexp,
     text: AnyStr,
     options: Options | int | None = None,
     flags: SupportsIndex = 0,
-) -> _Match[AnyStr] | None:
+) -> Match[AnyStr] | None:
     """Return the first match anywhere in text, or None.
 
     Thread safety:
@@ -773,14 +803,14 @@ def search(
         The first match, or `None` if there is no match.
 
     Raises:
-        ru_re2.error: If the pattern or options are invalid, or matching requires
+        ru_re2.PatternError: If the pattern or options are invalid, or matching requires
             an additional matcher that exceeds `max_mem`.
         BufferError: If `text` is a buffer but not a one-dimensional sequence of
             bytes.
     """
 
 def split(
-    pattern: str | bytes | _Regexp,
+    pattern: str | bytes | Regexp,
     text: AnyStr,
     maxsplit: SupportsIndex = 0,
     options: Options | int | None = None,
@@ -804,15 +834,15 @@ def split(
         match are `None`.
 
     Raises:
-        ru_re2.error: If the pattern or options are invalid, or matching requires
+        ru_re2.PatternError: If the pattern or options are invalid, or matching requires
             an additional matcher that exceeds `max_mem`.
         BufferError: If `text` is a buffer but not a one-dimensional sequence of
             bytes.
     """
 
 def sub(
-    pattern: str | bytes | _Regexp,
-    repl: AnyStr | Callable[[_Match[AnyStr]], AnyStr],
+    pattern: str | bytes | Regexp,
+    repl: AnyStr | Callable[[Match[AnyStr]], AnyStr],
     text: AnyStr,
     count: SupportsIndex = 0,
     options: Options | int | None = None,
@@ -837,7 +867,7 @@ def sub(
         The text with matches replaced.
 
     Raises:
-        ru_re2.error: If the pattern or options are invalid, or matching requires
+        ru_re2.PatternError: If the pattern or options are invalid, or matching requires
             an additional matcher that exceeds `max_mem`.
         IndexError: If the template refers to a group that does not exist.
         ValueError: If the template contains an invalid escape.
@@ -846,8 +876,8 @@ def sub(
     """
 
 def subn(
-    pattern: str | bytes | _Regexp,
-    repl: AnyStr | Callable[[_Match[AnyStr]], AnyStr],
+    pattern: str | bytes | Regexp,
+    repl: AnyStr | Callable[[Match[AnyStr]], AnyStr],
     text: AnyStr,
     count: SupportsIndex = 0,
     options: Options | int | None = None,
@@ -872,7 +902,7 @@ def subn(
         The text with matches replaced and the number of replacements.
 
     Raises:
-        ru_re2.error: If the pattern or options are invalid, or matching requires
+        ru_re2.PatternError: If the pattern or options are invalid, or matching requires
             an additional matcher that exceeds `max_mem`.
         IndexError: If the template refers to a group that does not exist.
         ValueError: If the template contains an invalid escape.

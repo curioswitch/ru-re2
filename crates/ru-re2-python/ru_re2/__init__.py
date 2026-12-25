@@ -6,18 +6,20 @@
 Thread safety:
     The search text must not be mutated while a search or finditer iterator
     is active. This includes writes through other views or threads.
-    Concurrent writes can crash the interpreter.
+    Concurrent writes cause undefined behavior.
 """
 
 from __future__ import annotations
 
-from ._error import error
+from typing import TYPE_CHECKING
+
+from ._error import PatternError
 from ._ru_re2 import (
     Filter,
+    Match,
     Options,
+    Regexp,
     Set,
-    _Match as _Match,
-    _Regexp as _Regexp,
     compile,  # noqa: A004 - google-re2 API
     escape,
     findall,
@@ -31,9 +33,26 @@ from ._ru_re2 import (
     subn,
 )
 
+if TYPE_CHECKING:
+    from typing_extensions import deprecated
+
+    # Type checkers can only report a deprecated class, not a deprecated alias.
+    @deprecated("Use `PatternError` instead")
+    class error(PatternError):  # noqa: N801, N818 - google-re2 API
+        """Deprecated: Use `PatternError` instead."""
+else:
+    error = PatternError
+
+# The names in google-re2.
+_Match = Match
+_Regexp = Regexp
+
 __all__ = [
     "Filter",
+    "Match",
     "Options",
+    "PatternError",
+    "Regexp",
     "Set",
     "compile",
     "error",

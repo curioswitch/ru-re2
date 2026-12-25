@@ -7,7 +7,7 @@ use pyo3::prelude::*;
 use pyo3::types::{IntoPyDict, PyDict, PyInt, PyTuple, PyType};
 use ru_re2::__re2;
 
-use crate::Error;
+use crate::PatternError;
 use crate::hints::{OptionNames, REOptions};
 
 const IGNORECASE: u32 = 2;
@@ -243,7 +243,7 @@ pub fn merge(
         None => (None, 0),
     };
     if flags != 0 && (options.is_some() || positional != 0) {
-        return Err(Error::new_err(
+        return Err(PatternError::new_err(
             "options and flags may not both be specified",
         ));
     }
@@ -255,7 +255,7 @@ pub fn merge(
             .import("re")?
             .call_method1("RegexFlag", (rejected,))?
             .repr()?;
-        return Err(Error::new_err(format!("unsupported flags: {repr}")));
+        return Err(PatternError::new_err(format!("unsupported flags: {repr}")));
     }
     let flags = u32::try_from(flags)?;
     let options = options.unwrap_or(Options {

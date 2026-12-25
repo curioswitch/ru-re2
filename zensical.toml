@@ -34,6 +34,8 @@ nav = [
 unresolved_references = false
 
 [project.theme]
+# The icon in `logo` below.
+favicon = "assets/favicon.svg"
 features = [
   "content.action.edit",
   "content.code.copy",

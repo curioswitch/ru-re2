@@ -69,7 +69,7 @@ Pass an [`Options`][ru_re2.Options] object or flags from Python's `re` module, a
 Compiled patterns retain a snapshot of their options and support pickling. The `flags` attribute records the flags you
 passed and includes `re.U` for string patterns. Inline flags affect matching without changing this attribute.
 
-An invalid pattern or option raises [`ru_re2.error`][ru_re2.error].
+An invalid pattern or option raises [`PatternError`][ru_re2.PatternError].
 
 ## Replacing text
 
@@ -87,24 +87,24 @@ Use [`escape`][ru_re2.escape] to insert literal text into a pattern.
 
 ## Matching multiple patterns
 
-A [`Set`][ru_re2.Set] checks several patterns in a single search. Use `SearchSet` to find patterns anywhere in the
-input, `MatchSet` to match at the start, or `FullMatchSet` to match the entire input. `Add` returns the pattern's index.
-`Match` returns the matching indices in ascending order, or `None` if nothing matches.
+A [`Set`][ru_re2.Set] checks several patterns in a single search. Use `searchset` to find patterns anywhere in the
+input, `matchset` to match at the start, or `fullmatchset` to match the entire input. `add` returns the pattern's index.
+`match` returns the matching indices in ascending order, or `None` if nothing matches.
 
 ```python
 import ru_re2 as re2
 
-files = re2.Set.SearchSet()
-source = files.Add(r"^src/")
-test = files.Add(r"^tests/")
-rust = files.Add(r"\.rs$")
-files.Compile()
-assert files.Match("src/lib.rs") == [source, rust]
-assert files.Match("tests/README.md") == [test]
+files = re2.Set.searchset()
+source = files.add(r"^src/")
+test = files.add(r"^tests/")
+rust = files.add(r"\.rs$")
+files.compile()
+assert files.match("src/lib.rs") == [source, rust]
+assert files.match("tests/README.md") == [test]
 ```
 
-Call `Compile` once after adding all patterns. Even if compilation fails, subsequent calls to `Add` or `Compile` raise
-[`ru_re2.error`][ru_re2.error].
+Call `compile` once after adding all patterns. Even if compilation fails, subsequent calls to `add` or `compile` raise
+[`PatternError`][ru_re2.PatternError].
 
 ## Search ranges and offsets
 
@@ -146,7 +146,7 @@ copying or locking them.
 !!! warning
 
     Do not mutate the text during a search or while a `finditer` iterator is active. This includes writes through
-    another view, thread or replacement callback. Concurrent writes can crash the interpreter.
+    another view, thread or replacement callback. Concurrent writes cause undefined behavior.
 
 A buffer export prevents a `bytearray` from resizing, but not writes to existing bytes. Match objects read groups from
 the original text. Use `bytes` if you need stable group contents.

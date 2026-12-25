@@ -23,3 +23,22 @@ ru-re2 also adds a few conveniences.
 - You can pass [`re` flags](./usage.md#patterns-and-options), and patterns have a `flags` attribute.
 - `start`, `end` and `span` on a match accept a group's name.
 - `Options` accepts keyword arguments, and can be copied and pickled.
+
+## Deprecated names
+
+ru-re2 uses more conventional names for part of the API. The names in google-re2 still work and do not warn at runtime,
+but they are marked as deprecated for type checkers. Until you switch to the new names, you may need to disable or
+ignore your type checker's rule for deprecated names.
+
+| google-re2 | ru-re2 |
+|---|---|
+| `error` | [`PatternError`][ru_re2.PatternError] |
+| `Set.SearchSet` | [`Set.searchset`][ru_re2.Set.searchset] |
+| `Set.MatchSet` | [`Set.matchset`][ru_re2.Set.matchset] |
+| `Set.FullMatchSet` | [`Set.fullmatchset`][ru_re2.Set.fullmatchset] |
+| `Set.Add` | [`Set.add`][ru_re2.Set.add] |
+| `Set.Compile` | [`Set.compile`][ru_re2.Set.compile] |
+| `Set.Match` | [`Set.match`][ru_re2.Set.match] |
+
+The types of patterns and matches are public, as [`Regexp`][ru_re2.Regexp] and [`Match`][ru_re2.Match]. `_Regexp` and
+`_Match` are aliases of them.

@@ -37,10 +37,10 @@ def test_pickle_and_copy():
             assert option_values(copied.options) == option_values(regexp.options)
             for text in ("a.", "ab", "\nA"):
                 assert bool(copied.search(text)) == bool(regexp.search(text))
-    with pytest.raises(ru_re2.error) as caught:
+    with pytest.raises(ru_re2.PatternError) as caught:
         ru_re2.compile("(")
     error = pickle.loads(pickle.dumps(caught.value))
-    assert type(error) is ru_re2.error
+    assert type(error) is ru_re2.PatternError
     assert error.args == caught.value.args
 
 
@@ -120,19 +120,19 @@ def test_options_are_checked():
         with pytest.raises(TypeError):
             ru_re2.Options(encoding=encoding)
     options.encoding = ru_re2.Options.Encoding.LATIN1
-    with pytest.raises(ru_re2.error, match="string type of pattern is str"):
+    with pytest.raises(ru_re2.PatternError, match="string type of pattern is str"):
         ru_re2.compile("a", options)
     assert ru_re2.match(b"\\C\xe9", b"\n\xe9", options).span() == (0, 2)
-    patterns = ru_re2.Set.SearchSet(options)
-    assert (patterns.Add(b"\xe9"), patterns.Add("\xe9"), patterns.Compile()) == (
+    patterns = ru_re2.Set.searchset(options)
+    assert (patterns.add(b"\xe9"), patterns.add("\xe9"), patterns.compile()) == (
         0,
         1,
         None,
     )
-    assert patterns.Match(b"\xe9") == [0]
-    assert patterns.Match("\xe9") == [1]
+    assert patterns.match(b"\xe9") == [0]
+    assert patterns.match("\xe9") == [1]
 
-    with pytest.raises(ru_re2.error) as error:
+    with pytest.raises(ru_re2.PatternError) as error:
         ru_re2.compile(b"(\xe9", options)
     assert error.value.args == (b"missing ): (\xe9",)
     assert ru_re2.Options().encoding == ru_re2.Options.Encoding.UTF8
@@ -175,13 +175,13 @@ def test_lastgroup_uses_the_pattern_type(convert):
 
 
 def test_sparse_set_matches():
-    patterns = ru_re2.Set.SearchSet()
+    patterns = ru_re2.Set.searchset()
     for i in range(100):
-        patterns.Add(f"key{i}!")
-    patterns.Compile()
-    assert patterns.Match("x") is None
-    assert patterns.Match("key0!") == [0]
-    assert patterns.Match("key99! key0!") == [0, 99]
+        patterns.add(f"key{i}!")
+    patterns.compile()
+    assert patterns.match("x") is None
+    assert patterns.match("key0!") == [0]
+    assert patterns.match("key99! key0!") == [0, 99]
 
 
 OPTION_CASES = [
@@ -209,41 +209,41 @@ def test_each_option_is_used(name, value, pattern, text):
 
 
 def test_sets_can_be_used_while_they_add_or_match():
-    added = ru_re2.Set.SearchSet()
+    added = ru_re2.Set.searchset()
 
     class Pattern(str):
         def __repr__(self):
-            return repr(added.Match("a"))
+            return repr(added.match("a"))
 
-    with pytest.raises(ru_re2.error):
-        added.Add(Pattern("("))
-    added.Add("a")
-    added.Compile()
+    with pytest.raises(ru_re2.PatternError):
+        added.add(Pattern("("))
+    added.add("a")
+    added.compile()
     if sys.version_info >= (3, 12):
 
         class Buffer:
             def __buffer__(self, flags):
-                with pytest.raises(ru_re2.error):
-                    added.Add("b")
+                with pytest.raises(ru_re2.PatternError):
+                    added.add("b")
                 return memoryview(b"a")
 
-        assert added.Match(Buffer()) == [0]
+        assert added.match(Buffer()) == [0]
 
 
 @pytest.mark.parametrize("fail", [False, True])
 def test_compile_consumes_set_builder(fail):
-    patterns = ru_re2.Set.SearchSet(ru_re2.Options(max_mem=1000))
-    patterns.Add(r"\pL{20}" if fail else "x")
+    patterns = ru_re2.Set.searchset(ru_re2.Options(max_mem=1000))
+    patterns.add(r"\pL{20}" if fail else "x")
     if fail:
-        with pytest.raises(ru_re2.error):
-            patterns.Compile()
+        with pytest.raises(ru_re2.PatternError):
+            patterns.compile()
     else:
-        patterns.Compile()
-    with pytest.raises(ru_re2.error):
-        patterns.Add("y")
-    with pytest.raises(ru_re2.error):
-        patterns.Compile()
-    assert patterns.Match("x") == (None if fail else [0])
+        patterns.compile()
+    with pytest.raises(ru_re2.PatternError):
+        patterns.add("y")
+    with pytest.raises(ru_re2.PatternError):
+        patterns.compile()
+    assert patterns.match("x") == (None if fail else [0])
 
 
 class Index:
@@ -333,6 +333,6 @@ def test_options_copy_and_pickle():
 
 
 def test_errors_are_not_logged(capfd):
-    with pytest.raises(ru_re2.error):
+    with pytest.raises(ru_re2.PatternError):
         ru_re2.compile("(not logged before")
     assert capfd.readouterr().err == ""
