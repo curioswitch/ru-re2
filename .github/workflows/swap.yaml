@@ -78,7 +78,7 @@ jobs:
         with:
           module-root: envoy
           cache-version: ${{ matrix.image || matrix.runner }}
-          disk-cache: ${{ matrix.name }}
+          disk-cache: ${{ matrix.name }}-${{ hashFiles('ru-re2/crates/ru-re2-cpp/include/**', 'ru-re2/crates/ru-re2-cpp/compat/re2/**', 'ru-re2/*.bazel', 'ru-re2/*.bzl') }}
       - run: cargo run --locked --manifest-path ru-re2/Cargo.toml -p ru-re2-swap -- envoy ru-re2
       # Upstream RE2 hides missing-field warnings in every includer, and Envoy
       # has several. Keep those diagnostics visible without failing the build.
@@ -108,7 +108,7 @@ jobs:
         with:
           module-root: cel-cpp
           cache-version: *cel-image
-          disk-cache: cel-cpp
+          disk-cache: cel-cpp-${{ hashFiles('ru-re2/crates/ru-re2-cpp/include/**', 'ru-re2/crates/ru-re2-cpp/compat/re2/**', 'ru-re2/*.bazel', 'ru-re2/*.bzl') }}
       - run: cargo run --locked --manifest-path ru-re2/Cargo.toml -p ru-re2-swap -- cel-cpp ru-re2
       # Runs every test under these packages that depends on re2. The local run
       # picks them the same way, with cquery so that selects resolve for the

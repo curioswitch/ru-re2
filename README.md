@@ -1,5 +1,9 @@
 # ru-re2
 
+
+[![License](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![CI](https://github.com/curioswitch/ru-re2/actions/workflows/ci.yaml/badge.svg)](https://github.com/curioswitch/ru-re2/actions/workflows/ci.yaml)
+
 ru-re2 (pronounced `roo-ree-two`) is a regex library for Rust supporting
 [RE2 syntax](https://github.com/google/re2/wiki/Syntax). It does not implement a
 regex engine - that is left to the venerable [`regex`](https://github.com/rust-lang/regex) crate

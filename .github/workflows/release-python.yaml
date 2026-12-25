@@ -34,6 +34,7 @@ jobs:
         if: github.ref_type == 'tag'
         with:
           version: "0.14.0"
+          save-cache: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Check version matches the tag
         if: github.ref_type == 'tag'
@@ -135,6 +136,7 @@ jobs:
         if: matrix.manylinux != 'musllinux_1_2'
         with:
           version: "0.14.0"
+          save-cache: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Download sdist for a source build
         if: matrix.runner == 'ubuntu-26.04' && matrix.manylinux == '2_28'
